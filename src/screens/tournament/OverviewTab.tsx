@@ -1,33 +1,11 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { ResolvedMatch, TournamentView } from '../../domain/tournament'
-import type { ID } from '../../domain/types'
-import { sideInfo } from '../../lib/overview'
+import { pairName, sideInfo, upNext } from '../../lib/overview'
 import { matchResult, matchTag, slotName } from '../../lib/schedule'
 import { BoardCard, Photo } from '../../ui/BoardCard'
 import { GroupTable } from '../../ui/GroupTable'
 import { Icon } from '../../ui/Icon'
-
-/**
- * Was nach den laufenden Spielen auf den Boards drankommt: je Board das
- * dringendste wartende Spiel, ohne Teilnehmer, die gerade woanders spielen.
- */
-function upNext(tv: TournamentView): Record<number, ResolvedMatch> {
-  const busy = new Set<ID>()
-  for (const s of tv.boards.slots) for (const m of [s.live, s.next]) for (const id of [m?.a, m?.b]) if (id) busy.add(id)
-  const out: Record<number, ResolvedMatch> = {}
-  const taken = new Set<ID>()
-  for (const s of tv.boards.slots) {
-    if (!s.live) continue
-    const m = tv.boards.queue.find((q) => !taken.has(q.plan.id) && !(q.a && busy.has(q.a)) && !(q.b && busy.has(q.b)))
-    if (!m) continue
-    taken.add(m.plan.id)
-    out[s.board] = m
-  }
-  return out
-}
-
-const pairName = (tv: TournamentView, m: ResolvedMatch) => `${slotName(tv, m.a, m.plan.a)} – ${slotName(tv, m.b, m.plan.b)}`
 
 function SectionTitle({ title, gold = false, right }: { title: string; gold?: boolean; right?: ReactNode }) {
   return (

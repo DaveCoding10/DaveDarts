@@ -1,6 +1,7 @@
 import { boardCount } from '../domain/boards'
 import { participantMap, type ResolvedMatch, type TournamentView } from '../domain/tournament'
 import type { ID, Side, Tournament } from '../domain/types'
+import { slotName } from './schedule'
 
 /**
  * Status eines Turniers in der Übersicht:
@@ -172,3 +173,25 @@ export function untilLabel(days: number): string {
   if (days > 1) return `in ${days} Tagen`
   return days === -1 ? 'gestern' : `vor ${-days} Tagen`
 }
+
+/**
+ * Was nach den laufenden Spielen auf den Boards drankommt: je Board das
+ * dringendste wartende Spiel, ohne Teilnehmer, die gerade woanders spielen.
+ */
+export function upNext(tv: TournamentView): Record<number, ResolvedMatch> {
+  const busy = new Set<ID>()
+  for (const s of tv.boards.slots) for (const m of [s.live, s.next]) for (const id of [m?.a, m?.b]) if (id) busy.add(id)
+  const out: Record<number, ResolvedMatch> = {}
+  const taken = new Set<ID>()
+  for (const s of tv.boards.slots) {
+    if (!s.live) continue
+    const m = tv.boards.queue.find((q) => !taken.has(q.plan.id) && !(q.a && busy.has(q.a)) && !(q.b && busy.has(q.b)))
+    if (!m) continue
+    taken.add(m.plan.id)
+    out[s.board] = m
+  }
+  return out
+}
+
+/** „Anna & Ben – Carla & David“, auch wenn ein Platz noch offen ist („Sieger Halbfinale 1“) */
+export const pairName = (tv: TournamentView, m: ResolvedMatch) => `${slotName(tv, m.a, m.plan.a)} – ${slotName(tv, m.b, m.plan.b)}`

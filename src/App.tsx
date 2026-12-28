@@ -1,5 +1,6 @@
 import { HashRouter, Route, Routes } from 'react-router-dom'
-import { ComingSoon, TournamentSoon } from './screens/ComingSoon'
+import { ComingSoon } from './screens/ComingSoon'
+import { LivePage } from './screens/live/LivePage'
 import { MatchPage } from './screens/match/MatchPage'
 import { NewTournamentPage } from './screens/new/NewTournamentPage'
 import { LoginPage } from './screens/LoginPage'
@@ -23,7 +24,6 @@ export default function App() {
               element={<NewTournamentPage />}
             />
             <Route path="/turnier/:id/*" element={<TournamentPage />} />
-            <Route path="/turnier/:id/live" element={<TournamentSoon />} />
             <Route
               path="/statistiken"
               element={<ComingSoon title="Statistiken" text="Hier kommen die Statistiken über alle Turniere: Averages, Höchstwerte, Checkouts und Bestenlisten." />}
@@ -36,6 +36,8 @@ export default function App() {
           </Route>
           {/* Der Spielbildschirm hat eine eigene Kopfzeile – ohne Hauptmenü, damit am Board alles Platz hat */}
           <Route path="/turnier/:id/spiel/:mid" element={<MatchPage />} />
+          {/* Die Live-Übersicht füllt den ganzen Bildschirm – für den Fernseher */}
+          <Route path="/turnier/:id/live" element={<LivePage />} />
         </Routes>
       </HashRouter>
     </StoreProvider>
