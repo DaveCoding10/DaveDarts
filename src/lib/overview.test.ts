@@ -82,6 +82,7 @@ describe('Turnierübersicht', () => {
     tv = deriveTournament(t, { [first.plan.id]: { id: first.plan.id, tid: t.id, startSide: 0, visits, board: 1, updatedAt: 0 } })
     const s = summarize(tv, '2027-01-02')
     expect(s.status).toBe('live')
+    // zwei Gruppen mit je zwei Teams: nur ein Spieltag
     expect(s.phase).toBe('Gruppenphase · Spieltag 1')
     expect(s.live).toHaveLength(1)
     const live = s.live[0]

@@ -22,8 +22,33 @@ export function ComingSoon({ title, text }: { title: string; text: string }) {
   )
 }
 
-/** Vorläufige Turnierseite, bis die richtige Turnierseite gebaut ist. */
-export function TournamentSoon({ live = false }: { live?: boolean }) {
+/** Vorläufiger Spielbildschirm, bis die Punkte-Eingabe gebaut ist. */
+export function MatchSoon() {
+  const { id = '', mid = '' } = useParams()
+  const t = useTournament(id)
+  const plan = t?.plan.find((p) => p.id === mid)
+  return (
+    <main className="page page-narrow">
+      <div>
+        <p className="eyebrow">{t ? t.name : 'Spiel'}</p>
+        <h1 className="page-title">{plan?.label ?? 'Spiel'}</h1>
+      </div>
+      <div className="card stack">
+        <p className="eyebrow">Kommt in einem der nächsten Schritte</p>
+        <p>Hier entsteht der Spielbildschirm: Spiel starten, Punkte pro Aufnahme eintragen, Checkout-Hilfe und Doppelquote.</p>
+        <div className="row">
+          <Link to={`/turnier/${id}`} className="btn btn-outline">
+            <Icon name="back" />
+            Zurück zum Turnier
+          </Link>
+        </div>
+      </div>
+    </main>
+  )
+}
+
+/** Vorläufige Live-Übersicht, bis sie gebaut ist. */
+export function TournamentSoon() {
   const { id = '' } = useParams()
   const t = useTournament(id)
   if (t === undefined) return <div className="page-loading">Lade Turnier …</div>
@@ -35,16 +60,12 @@ export function TournamentSoon({ live = false }: { live?: boolean }) {
         <h1 className="page-title">{t.name}</h1>
       </div>
       <div className="card stack">
-        <p className="eyebrow">Kommt im nächsten Schritt</p>
-        <p>
-          {live
-            ? 'Hier entsteht die Live-Übersicht im Design von B1 · Paarung: die Spiele auf den Boards mit Spielerfotos und die Gruppentabellen.'
-            : 'Hier entsteht die Turnierseite mit Spielplan, Gruppen, Turnierbaum und Statistiken.'}
-        </p>
+        <p className="eyebrow">Live-Übersicht · kommt bald</p>
+        <p>Hier entsteht die Live-Übersicht im Design von B1 · Paarung: die Spiele auf den Boards mit Spielerfotos und die Gruppentabellen – für den Fernseher.</p>
         <div className="row">
-          <Link to="/" className="btn btn-outline">
+          <Link to={`/turnier/${id}`} className="btn btn-outline">
             <Icon name="back" />
-            Zur Turnierübersicht
+            Zurück zum Turnier
           </Link>
         </div>
       </div>

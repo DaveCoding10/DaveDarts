@@ -7,8 +7,9 @@ import '@fontsource/inter/latin-700.css'
 import '@fontsource/oswald/latin-500.css'
 import '@fontsource/oswald/latin-600.css'
 import '@fontsource/oswald/latin-700.css'
-import App from './App'
+// Grundstil zuerst, damit die Stile einzelner Seiten ihn gezielt ergänzen können
 import './ui/theme.css'
+import App from './App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

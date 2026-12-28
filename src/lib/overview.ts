@@ -61,22 +61,26 @@ export function daysBetween(fromIso: string, toIso: string): number {
   return Number.isFinite(d) ? d : 0
 }
 
-export function stageLabel(m: ResolvedMatch): string {
+/** Phase eines Spiels, z. B. „Gruppenphase · Spieltag 2 von 3“ oder „Halbfinale“ */
+export function stageLabel(m: ResolvedMatch, t?: Tournament): string {
   const p = m.plan
-  if (p.stage === 'group') return `Gruppenphase · Spieltag ${p.round + 1}`
-  if (p.stage === 'league') return `Spieltag ${p.round + 1}`
+  const days = t ? Math.max(...t.plan.filter((x) => x.stage === p.stage).map((x) => x.round)) + 1 : 0
+  const of = days > 1 ? ` von ${days}` : ''
+  if (p.stage === 'group') return `Gruppenphase · Spieltag ${p.round + 1}${of}`
+  if (p.stage === 'league') return `Spieltag ${p.round + 1}${of}`
   if (p.stage === 'third') return 'Spiel um Platz 3'
   return p.label.replace(/\s+\d+$/, '')
 }
 
-function sideInfo(t: Tournament, id: ID | null | undefined): SideInfo {
+export function sideInfo(t: Tournament, id: ID | null | undefined): SideInfo {
   const part = id ? participantMap(t)[id] : undefined
   if (!part) return { name: '–', players: [] }
   const names = Object.fromEntries(t.players.map((p) => [p.id, p.name]))
   return { name: part.name, players: part.playerIds.map((pid) => names[pid] ?? '?') }
 }
 
-function liveMatch(tv: TournamentView, m: ResolvedMatch): LiveMatch {
+/** Spielstand eines Spiels für Einblendungen (Board-Karten, Live-Spielstände) */
+export function liveMatch(tv: TournamentView, m: ResolvedMatch): LiveMatch {
   const { t } = tv
   const v = m.view
   const sides: [SideInfo, SideInfo] = [sideInfo(t, m.a), sideInfo(t, m.b)]
@@ -129,7 +133,7 @@ export function summarize(tv: TournamentView, today: string): Overview {
       tv.boards.slots.map((s) => s.next).find((m) => !!m) ??
       tv.boards.queue[0] ??
       tv.matches.find((m) => m.status === 'ready')
-    phase = current ? stageLabel(current) : 'Läuft'
+    phase = current ? stageLabel(current, t) : 'Läuft'
   }
 
   const team = t.mode === 'team'
