@@ -233,6 +233,12 @@ export function participantMap(t: Tournament): Record<ID, Participant> {
   return Object.fromEntries(t.participants.map((p) => [p.id, p]))
 }
 
+/** Wurfreihenfolge eines Teams im Spiel: die gespeicherte, wenn sie zu den Spielern passt. */
+export function throwOrder(playerIds: ID[], order: ID[] | undefined): ID[] {
+  if (!order || order.length !== playerIds.length || !playerIds.every((id) => order.includes(id))) return playerIds
+  return order
+}
+
 export function deriveTournament(t: Tournament, states: Record<ID, MatchState>): TournamentView {
   const parts = participantMap(t)
   const byId: Record<ID, ResolvedMatch> = {}
@@ -312,8 +318,8 @@ export function deriveTournament(t: Tournament, states: Record<ID, MatchState>):
       }
     } else if (a !== undefined && b !== undefined) {
       const view = replay(t.settings.match, state?.startSide ?? null, state?.visits ?? [], [
-        parts[a]?.playerIds ?? [],
-        parts[b]?.playerIds ?? [],
+        throwOrder(parts[a]?.playerIds ?? [], state?.order?.[0]),
+        throwOrder(parts[b]?.playerIds ?? [], state?.order?.[1]),
       ])
       rm.view = view
       if (view.finished && view.winner !== null) {

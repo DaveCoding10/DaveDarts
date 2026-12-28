@@ -115,5 +115,10 @@ export interface MatchState {
   visits: Visit[]
   /** Board, auf dem das Spiel läuft bzw. als Nächstes gespielt wird */
   board?: number | null
+  /**
+   * Wurfreihenfolge innerhalb der Teams für dieses Spiel, pro Seite (fehlt = Reihenfolge im Team).
+   * Ein Objekt statt einer Liste von Listen, weil Firestore keine verschachtelten Listen speichert.
+   */
+  order?: Partial<Record<Side, ID[]>>
   updatedAt: number
 }

@@ -22,31 +22,6 @@ export function ComingSoon({ title, text }: { title: string; text: string }) {
   )
 }
 
-/** Vorläufiger Spielbildschirm, bis die Punkte-Eingabe gebaut ist. */
-export function MatchSoon() {
-  const { id = '', mid = '' } = useParams()
-  const t = useTournament(id)
-  const plan = t?.plan.find((p) => p.id === mid)
-  return (
-    <main className="page page-narrow">
-      <div>
-        <p className="eyebrow">{t ? t.name : 'Spiel'}</p>
-        <h1 className="page-title">{plan?.label ?? 'Spiel'}</h1>
-      </div>
-      <div className="card stack">
-        <p className="eyebrow">Kommt in einem der nächsten Schritte</p>
-        <p>Hier entsteht der Spielbildschirm: Spiel starten, Punkte pro Aufnahme eintragen, Checkout-Hilfe und Doppelquote.</p>
-        <div className="row">
-          <Link to={`/turnier/${id}`} className="btn btn-outline">
-            <Icon name="back" />
-            Zurück zum Turnier
-          </Link>
-        </div>
-      </div>
-    </main>
-  )
-}
-
 /** Vorläufige Live-Übersicht, bis sie gebaut ist. */
 export function TournamentSoon() {
   const { id = '' } = useParams()

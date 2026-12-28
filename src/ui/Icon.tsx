@@ -78,6 +78,13 @@ const PATHS = {
       <path d="M3 10h18M3 15h18M9 4v16" />
     </>
   ),
+  backspace: (
+    <>
+      <path d="M9 5h11v14H9l-6-7 6-7z" />
+      <path d="M12.5 9.5l5 5M17.5 9.5l-5 5" />
+    </>
+  ),
+  swap: <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof PATHS

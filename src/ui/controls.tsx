@@ -10,7 +10,7 @@ export function Segmented<T extends string | number>({
 }: {
   label: string
   value: T
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; disabled?: boolean }[]
   onChange: (v: T) => void
   size?: 'normal' | 'small'
 }) {
@@ -23,6 +23,7 @@ export function Segmented<T extends string | number>({
           role="radio"
           aria-checked={o.value === value}
           className={o.value === value ? 'seg-opt is-on' : 'seg-opt'}
+          disabled={o.disabled}
           onClick={() => onChange(o.value)}
         >
           {o.label}
