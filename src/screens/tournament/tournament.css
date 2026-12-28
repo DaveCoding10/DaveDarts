@@ -1,28 +1,5 @@
 /* Turnierseite – Entwurf „T1 · Reiter“ im Design von B1 · Paarung */
 
-.muted {
-  color: var(--muted);
-}
-
-.btn-medium {
-  height: 42px;
-}
-
-.btn-mini {
-  height: 30px;
-  padding: 0 16px 0 12px;
-  gap: 6px;
-  font-size: 14px;
-}
-
-.btn-primary.btn-mini {
-  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-}
-
-.btn-outline.btn-mini {
-  padding: 0 12px;
-}
-
 /* ------------------------------------------------------------------ Kopf */
 
 .tpage {
@@ -41,22 +18,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 14px;
-}
-
-.backlink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-family: var(--head);
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.backlink:hover {
-  color: #ffffff;
 }
 
 .thead-sep {
@@ -307,64 +268,6 @@
   display: flex;
   justify-content: center;
   gap: 8px;
-}
-
-.photo {
-  --pw: 50px;
-  --ph: 56px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  width: calc(var(--pw) + 6px);
-  min-width: 0;
-}
-
-.photo-frame {
-  width: var(--pw);
-  height: var(--ph);
-  padding-top: 5px;
-  overflow: hidden;
-  background: var(--frame);
-  color: #5c74a8;
-}
-
-.photo-frame svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  fill: currentColor;
-}
-
-.photo-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--head);
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--soft);
-}
-
-.is-on .photo-frame {
-  color: #6f86b8;
-}
-
-.is-on .photo-name {
-  color: #ffffff;
-}
-
-.photo.is-active .photo-frame {
-  color: #a9bce8;
-  outline: 3px solid var(--gold);
-  outline-offset: -3px;
-}
-
-.photo.is-active .photo-name {
-  color: var(--gold);
 }
 
 .half-score {
@@ -763,44 +666,6 @@
   max-width: 720px;
   font-size: 13px;
   color: var(--muted);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 12px;
-  background: transparent;
-  border: 1px solid var(--line);
-  color: var(--soft);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.chip:hover {
-  border-color: var(--edge);
-}
-
-.chip.is-on {
-  background: var(--hi);
-  border-color: var(--gold);
-  color: #ffffff;
-}
-
-.chip-count {
-  color: var(--muted);
-}
-
-.chip.is-on .chip-count {
-  color: var(--gold);
 }
 
 .sched-sec {

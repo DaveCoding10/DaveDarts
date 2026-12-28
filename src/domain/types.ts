@@ -10,6 +10,8 @@ export type TournamentMode = 'single' | 'team'
 export interface Player {
   id: ID
   name: string
+  /** Lostopf bei der Auslosung der Zweier-Teams (1 = stärker, 2 = schwächer) */
+  pot?: number
 }
 
 /** Ein Teilnehmer im Turnier: ein Spieler (Einzel) oder ein Zweier-Team. */

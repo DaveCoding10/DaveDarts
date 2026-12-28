@@ -1,5 +1,6 @@
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import { ComingSoon, MatchSoon, TournamentSoon } from './screens/ComingSoon'
+import { NewTournamentPage } from './screens/new/NewTournamentPage'
 import { LoginPage } from './screens/LoginPage'
 import { TournamentsPage } from './screens/TournamentsPage'
 import { TournamentPage } from './screens/tournament/TournamentPage'
@@ -18,7 +19,7 @@ export default function App() {
             <Route path="/anmelden" element={<LoginPage />} />
             <Route
               path="/neu"
-              element={<ComingSoon title="Neues Turnier" text="Turnier anlegen mit Spielerauswahl, Losrad für die Zweier-Teams und den Einstellungen bauen wir in einem der nächsten Schritte." />}
+              element={<NewTournamentPage />}
             />
             <Route path="/turnier/:id/*" element={<TournamentPage />} />
             <Route path="/turnier/:id/live" element={<TournamentSoon />} />

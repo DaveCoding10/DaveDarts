@@ -1,0 +1,1456 @@
+/* Neues Turnier – Entwurf „N1 · Assistent“, Auslosung – Entwurf „L2 · TV-Show“ */
+
+.wiz {
+  gap: 14px;
+}
+
+.wiz-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+}
+
+.wiz-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--edge);
+}
+
+.wiz-title {
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 34px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.wiz-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ Schritte */
+
+.wiz-steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wiz-step {
+  flex: 1;
+  min-width: 0;
+}
+
+.wiz-step + .wiz-step {
+  margin-left: -6px;
+}
+
+.wiz-step button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 22px 0 30px;
+  background: var(--panel);
+  border: 0;
+  color: var(--soft);
+  text-align: left;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);
+}
+
+.wiz-step:first-child button {
+  padding-left: 18px;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+
+.wiz-step button:disabled {
+  cursor: default;
+}
+
+.wiz-step.is-done button {
+  background: var(--raised);
+  color: #ffffff;
+}
+
+.wiz-step.is-done button:hover {
+  background: var(--hi);
+}
+
+.wiz-step.is-current button {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.wiz-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.is-done .wiz-mark {
+  border: 0;
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.is-current .wiz-mark {
+  border: 0;
+  background: var(--ink);
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.wiz-step-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.wiz-step-name {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wiz-step-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.is-current .wiz-step-sub {
+  color: #3d3000;
+}
+
+/* ------------------------------------------------------------------ Inhalt mit Seitenleiste */
+
+.wiz-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.wiz-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.wiz-aside {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.wiz-aside-title,
+.wiz-card-title {
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.wiz-name {
+  font-family: var(--head);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 26px;
+  line-height: 1.05;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.wiz-date {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.wiz-hint {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.wiz-hint .icon {
+  flex: none;
+}
+
+.wiz-problem {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--danger);
+  background: rgba(255, 138, 128, 0.08);
+  font-size: 13px;
+  color: #ffd2cc;
+}
+
+.wiz-nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.wiz-back {
+  flex: none;
+  width: 48px;
+  padding: 0;
+}
+
+.wiz-discard {
+  margin-left: 8px;
+  padding: 0 0 0 10px;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--edge);
+  color: var(--soft);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.wiz-discard:hover {
+  color: #ffffff;
+}
+
+.wiz-next {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+}
+
+/* ------------------------------------------------------------------ Schritt 1 */
+
+.wiz-form {
+  max-width: 760px;
+  gap: 18px;
+}
+
+.wiz-date-field {
+  max-width: 260px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.choices-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--deep);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  text-align: left;
+}
+
+.choice:hover {
+  border-color: var(--edge);
+}
+
+.choice.is-on {
+  padding: 11px 13px;
+  background: var(--hi);
+  border: 2px solid var(--gold);
+  color: var(--gold);
+}
+
+.choice-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.choice-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.choice-title {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.choice.is-on .choice-title {
+  color: #ffffff;
+}
+
+.choice-text {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ Schritt 2: Spieler */
+
+.wiz-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.wiz-h2 {
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.wiz-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 240px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--deep);
+  border: 1px solid var(--edge);
+  color: var(--muted);
+}
+
+.search:focus-within {
+  border-color: var(--gold);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.pot-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.pot-picker .seg {
+  width: 300px;
+}
+
+.pot-picker-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.pot-picker-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ptiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ptile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 124px;
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.ptile:hover {
+  border-color: var(--edge);
+}
+
+.ptile .photo {
+  --pw: 58px;
+  --ph: 66px;
+}
+
+.ptile .photo-name {
+  font-size: 14px;
+}
+
+.ptile.is-picked {
+  background: var(--hi);
+  border-color: var(--gold);
+}
+
+.ptile.pot-2 {
+  background: #172a52;
+  border-color: var(--soft);
+}
+
+.ptile-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--edge);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.is-picked .ptile-badge {
+  border: 0;
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.pot-2 .ptile-badge {
+  background: var(--soft);
+}
+
+.ptile-add form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 124px;
+  padding: 8px;
+  border: 2px dashed var(--edge);
+  color: var(--gold);
+}
+
+.ptile-add form:focus-within {
+  border-color: var(--gold);
+}
+
+.ptile-add input {
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  outline: none;
+  color: #ffffff;
+  font-size: 13px;
+  text-align: center;
+}
+
+.ptile-add input::placeholder {
+  font-family: var(--head);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.ptile-add .btn-mini {
+  height: 26px;
+  font-size: 12px;
+}
+
+.wiz-count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  background: var(--raised);
+}
+
+.wiz-count-n {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 46px;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.wiz-count-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.wiz-count-text strong {
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.pot-sum {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pot-sum-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  background: var(--raised);
+}
+
+.pot-sum-n {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.pot-sum-box.pot-1 .pot-sum-n {
+  color: var(--gold);
+}
+
+.pot-sum-box.pot-2 .pot-sum-n {
+  color: var(--soft);
+}
+
+.pot-sum-label {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pot-sum-plus {
+  font-family: var(--head);
+  font-size: 20px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ Schritt 3: Modus & Regeln */
+
+.wiz-rules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.wiz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.rule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.rule-wide {
+  grid-column: 1 / -1;
+}
+
+.rule-grid .seg-opt {
+  padding: 0 6px;
+  font-size: 14px;
+}
+
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.flow-n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.flow-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.flow-text strong {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.flow-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.flow-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--raised);
+}
+
+.flow-stat-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.flow-stat-value {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+/* ------------------------------------------------------------------ Auslosung als TV-Show */
+
+.draw {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: var(--bg);
+  color: #ffffff;
+}
+
+.draw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: env(safe-area-inset-top) 24px 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.draw-brand {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.draw-sep {
+  flex: none;
+  width: 1px;
+  height: 26px;
+  background: var(--edge);
+}
+
+.draw-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.draw-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.draw-count {
+  margin-right: 8px;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.draw-count strong {
+  color: var(--gold);
+}
+
+.draw-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: 1px solid var(--edge);
+  color: var(--soft);
+}
+
+.draw-icon-btn:hover {
+  border-color: var(--soft);
+  color: #ffffff;
+}
+
+.draw-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px 18px;
+  min-height: 0;
+  padding: 16px 24px;
+  overflow: auto;
+}
+
+.draw-stage {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.draw-stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+}
+
+.draw-unit {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.draw-target {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 24px 0 14px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+.draw-halves {
+  display: flex;
+  height: clamp(230px, 34vh, 380px);
+}
+
+.draw-half {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  background: #13213f;
+  transition: background 0.3s;
+}
+
+.draw-half-0 {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 36px) 100%, 0 100%);
+}
+
+.draw-half-1 {
+  margin-left: -28px;
+  clip-path: polygon(36px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.draw-halves-one .draw-half {
+  clip-path: none;
+}
+
+.draw-half.is-on {
+  background: var(--hi);
+}
+
+.draw-photo,
+.draw-photo .photo {
+  --pw: clamp(120px, 12vw, 200px);
+  --ph: calc(var(--pw) * 1.13);
+}
+
+.draw-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.draw-photo .photo {
+  gap: 6px;
+  width: auto;
+  min-width: calc(var(--pw) + 6px);
+}
+
+.draw-photo .photo-name {
+  max-width: none;
+  overflow: visible;
+}
+
+.draw-photo .photo-frame {
+  padding-top: calc(var(--pw) * 0.06);
+}
+
+.draw-photo .photo-name,
+.draw-photo-name {
+  font-size: 22px;
+}
+
+.draw-photo-name {
+  font-family: var(--head);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.draw-photo.is-spinning .photo-frame {
+  color: #3d4f78;
+}
+
+.draw-photo.is-spinning .photo-name {
+  color: var(--soft);
+}
+
+.draw-half-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.draw-half.is-on .draw-half-note {
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.pop {
+  animation: pop 0.45s ease-out;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop {
+    animation: none;
+  }
+}
+
+.draw-stage-name {
+  min-height: 62px;
+  padding: 10px 16px;
+  text-align: center;
+  font-family: var(--head);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 34px;
+  line-height: 42px;
+  text-transform: uppercase;
+}
+
+.dempty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--pw);
+  height: var(--ph);
+  background: var(--deep);
+  border: 2px dashed var(--edge);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: calc(var(--ph) * 0.45);
+  color: var(--edge);
+}
+
+.dempty-small {
+  width: 26px;
+  height: 30px;
+  border-width: 1px;
+  font-size: 14px;
+}
+
+.draw-pots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dpot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.dpot.is-next {
+  border-color: var(--gold);
+}
+
+.dpot-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.dpot-now {
+  padding: 2px 8px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.dpot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dpot-list li {
+  display: flex;
+  justify-content: center;
+}
+
+.dpot-list .photo {
+  --pw: 36px;
+  --ph: 40px;
+}
+
+.dpot-list .photo-frame {
+  padding-top: 3px;
+}
+
+.dpot-list .photo-name {
+  font-size: 10px;
+}
+
+.dpot-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.draw-targets {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+
+.dbucket {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dbucket-tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  margin-bottom: 3px;
+  padding: 0 18px 0 10px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.dunit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 8px;
+  background: var(--deep);
+}
+
+.dunit.is-fresh {
+  background: var(--hi);
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.dunit-n {
+  flex: none;
+  width: 18px;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.is-fresh .dunit-n {
+  color: var(--gold);
+}
+
+.dunit-photos {
+  display: flex;
+  gap: 2px;
+  flex: none;
+}
+
+.dmini .photo {
+  --pw: 26px;
+  --ph: 30px;
+  width: 26px;
+}
+
+.dmini .photo-frame {
+  padding-top: 3px;
+  color: #6f86b8;
+}
+
+.dmini .photo-name {
+  display: none;
+}
+
+.dmini.is-active .photo-frame {
+  outline-width: 2px;
+  outline-offset: -2px;
+}
+
+.dunit-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dunit.is-full .dunit-name,
+.dunit.is-fresh .dunit-name {
+  color: #ffffff;
+}
+
+.dunit-bye .dunit-name {
+  font-style: italic;
+  font-weight: 500;
+}
+
+.draw-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+
+.draw-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.draw-main {
+  height: 52px;
+  min-width: 230px;
+  font-size: 20px;
+}
+
+/* ------------------------------------------------------------------ Kleinere Bildschirme */
+
+@media (max-width: 1320px) {
+  .wiz-rules {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .wiz-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wiz-aside {
+    position: static;
+  }
+
+  .wiz-step:not(.is-current) .wiz-step-sub {
+    display: none;
+  }
+
+  .draw-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+  }
+
+  .draw-targets {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .wiz-saved {
+    display: none;
+  }
+
+  .wiz-title {
+    font-size: 28px;
+  }
+
+  .wiz-step button {
+    height: 44px;
+    padding: 0 16px 0 24px;
+    gap: 0;
+  }
+
+  .wiz-step:first-child button {
+    padding-left: 12px;
+  }
+
+  .wiz-step:not(.is-current) .wiz-step-text {
+    display: none;
+  }
+
+  .wiz-step:not(.is-current) {
+    flex: none;
+    width: 62px;
+  }
+
+  .is-current .wiz-mark {
+    margin-right: 8px;
+  }
+
+  .wiz-step-sub {
+    display: none;
+  }
+
+  .choices-3,
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .wiz-tools {
+    width: 100%;
+  }
+
+  .pot-picker .seg {
+    width: 100%;
+  }
+
+  .ptiles {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+
+  .ptile,
+  .ptile-add form {
+    height: 112px;
+  }
+
+  .rule-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .draw-head {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .draw-brand .logo-mark,
+  .draw-sep {
+    display: none;
+  }
+
+  .draw-title {
+    font-size: 16px;
+  }
+
+  .draw-count {
+    font-size: 16px;
+    margin-right: 0;
+  }
+
+  .draw-body {
+    padding: 12px 14px;
+  }
+
+  .draw-halves {
+    height: 230px;
+  }
+
+  .draw-photo,
+  .draw-photo .photo {
+    --pw: 96px;
+  }
+
+  .draw-photo .photo-name,
+  .draw-photo-name {
+    font-size: 18px;
+  }
+
+  .draw-stage-name {
+    font-size: 24px;
+    line-height: 30px;
+    min-height: 50px;
+  }
+
+  .draw-foot {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  /* Zurück geht über das Kreuz oben; unten nur die Lose */
+  .draw-foot > .btn {
+    display: none;
+  }
+
+  .draw-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .draw-actions .btn-medium {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  .draw-actions .error {
+    grid-column: 1 / -1;
+  }
+
+  .draw-main {
+    grid-column: 1 / -1;
+    order: -1;
+    min-width: 0;
+    font-size: 18px;
+  }
+
+  .ptile-add {
+    grid-column: span 2;
+  }
+}
+
+/* ------------------------------------------------------------------ Fernseher */
+
+@media (min-width: 1600px) and (min-height: 1000px) {
+  .dpot-list {
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  }
+
+  .dpot-list .photo {
+    --pw: 50px;
+    --ph: 56px;
+  }
+
+  .dpot-list .photo-name {
+    font-size: 12px;
+  }
+
+  .draw-body {
+    grid-template-columns: minmax(0, 1fr) 460px;
+    gap: 20px 24px;
+    padding: 24px 32px;
+  }
+
+  /* Auf dem Fernseher alles eine Nummer größer */
+  .draw-title {
+    font-size: 28px;
+  }
+
+  .draw-count {
+    font-size: 26px;
+  }
+
+  .draw-unit {
+    font-size: 32px;
+  }
+
+  .draw-target {
+    height: 44px;
+    font-size: 26px;
+  }
+
+  .draw-stage-name {
+    font-size: 48px;
+    line-height: 58px;
+    min-height: 78px;
+  }
+
+  .draw-photo .photo-name,
+  .draw-photo-name {
+    font-size: 28px;
+  }
+
+  .draw-half-note {
+    font-size: 17px;
+  }
+
+  .dpot-title,
+  .dbucket-tag {
+    font-size: 19px;
+  }
+
+  .dbucket-tag {
+    height: 32px;
+  }
+
+  .dunit {
+    height: 52px;
+    gap: 10px;
+  }
+
+  .dunit-n {
+    width: 24px;
+    font-size: 16px;
+  }
+
+  .dmini .photo {
+    --pw: 36px;
+    --ph: 42px;
+    width: 36px;
+  }
+
+  .dempty-small {
+    width: 36px;
+    height: 42px;
+    font-size: 18px;
+  }
+
+  .dunit-name {
+    font-size: 19px;
+  }
+}

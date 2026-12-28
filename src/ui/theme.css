@@ -343,6 +343,87 @@ button {
   font-size: 15px;
 }
 
+.muted {
+  color: var(--muted);
+}
+
+.btn-medium {
+  height: 42px;
+}
+
+.btn-mini {
+  height: 30px;
+  padding: 0 16px 0 12px;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.btn-primary.btn-mini {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.btn-outline.btn-mini {
+  padding: 0 12px;
+}
+
+/* Zurück-Link über Seitentiteln */
+
+.backlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.backlink:hover {
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------------ Auswahlchips */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--edge);
+}
+
+.chip.is-on {
+  background: var(--hi);
+  border-color: var(--gold);
+  color: #ffffff;
+}
+
+.chip-count {
+  color: var(--muted);
+}
+
+.chip.is-on .chip-count {
+  color: var(--gold);
+}
+
 /* ------------------------------------------------------------------ Status, Fotos, Fortschritt */
 
 .pill {
@@ -836,6 +917,66 @@ button {
   color: var(--soft);
 }
 
+/* ------------------------------------------------------------------ Spielerfotos im Rahmen (Paarungs-Look) */
+
+.photo {
+  --pw: 50px;
+  --ph: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: calc(var(--pw) + 6px);
+  min-width: 0;
+}
+
+.photo-frame {
+  width: var(--pw);
+  height: var(--ph);
+  padding-top: 5px;
+  overflow: hidden;
+  background: var(--frame);
+  color: #5c74a8;
+}
+
+.photo-frame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.photo-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.is-on .photo-frame {
+  color: #6f86b8;
+}
+
+.is-on .photo-name {
+  color: #ffffff;
+}
+
+.photo.is-active .photo-frame {
+  color: #a9bce8;
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+.photo.is-active .photo-name {
+  color: var(--gold);
+}
+
 /* ------------------------------------------------------------------ Formulare */
 
 .field {
@@ -1016,4 +1157,175 @@ button {
   .tinfo-cell {
     display: none;
   }
+}
+
+/* ------------------------------------------------------------------ Bedienelemente */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.seg {
+  display: flex;
+  gap: 2px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--edge);
+}
+
+.seg-small {
+  height: 34px;
+}
+
+.seg-opt {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 10px;
+  background: transparent;
+  border: 0;
+  color: var(--soft);
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.seg-opt:hover {
+  color: #ffffff;
+}
+
+.seg-opt.is-on {
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.seg-opt:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.seg-opt.is-on:focus-visible {
+  outline-color: var(--ink);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--edge);
+  flex: none;
+}
+
+.stepper-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  background: var(--raised);
+  border: 0;
+  color: var(--soft);
+}
+
+.stepper-btn:hover:not(:disabled) {
+  background: var(--hi);
+  color: #ffffff;
+}
+
+.stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper-value {
+  min-width: 60px;
+  text-align: center;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.stepper-unit {
+  font-family: var(--body);
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.switch-knob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--soft);
+  transition: left 0.15s;
+}
+
+.switch.is-on {
+  background: var(--gold);
+  box-shadow: none;
+}
+
+.switch.is-on .switch-knob {
+  left: 26px;
+  background: var(--ink);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.ctl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.ctl-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ctl-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ctl-note {
+  font-size: 12px;
+  color: var(--muted);
 }
