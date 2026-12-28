@@ -1458,3 +1458,166 @@
     font-size: 19px;
   }
 }
+
+/* ------------------------------------------------------------------ Feste Teams */
+
+.fixed-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: var(--hi);
+  border-left: 4px solid var(--gold);
+  font-size: 15px;
+}
+
+.fixed-bar > .icon {
+  color: var(--gold);
+}
+
+.fixed-bar > span {
+  flex: 1;
+  min-width: 200px;
+}
+
+.fixed-bar strong {
+  color: var(--gold);
+}
+
+.ptiles.is-pairing .ptile:not(:disabled):hover {
+  border-color: var(--gold);
+}
+
+.ptile:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.ptile.is-fixed {
+  border-color: #ffffff;
+  background: var(--hi);
+}
+
+.ptile.is-fixed .ptile-badge {
+  border: 0;
+  background: #ffffff;
+  color: var(--ink);
+}
+
+.ptile.is-first {
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 0 3px rgba(255, 198, 41, 0.25);
+}
+
+.ptile-mate {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.fixed-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.fixed-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.fixed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fixed-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 4px 0 10px;
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.fixed-list li > .icon {
+  color: var(--gold);
+}
+
+.fixed-list li > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fixed-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.fixed-remove:hover {
+  color: #ffffff;
+}
+
+.fixed-box .field-note {
+  margin: 0;
+}
+
+.pot-sum-box.pot-fixed .pot-sum-n {
+  color: #ffffff;
+}
+
+/* In der Auslosung: ein festes Team ist ein Los mit zwei Fotos */
+.dpot-list li.dpot-fixed {
+  grid-column: span 2;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 2px 4px;
+  border: 1px solid var(--gold);
+}
+
+.dpot-fixed-photos {
+  display: flex;
+  gap: 2px;
+}
+
+.dpot-fixed-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold);
+}

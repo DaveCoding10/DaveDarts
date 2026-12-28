@@ -123,6 +123,7 @@ export function StepPlayers({
   pool,
   twoPots,
   pots,
+  fixed,
   units,
   unitLabel,
   problem,
@@ -133,6 +134,8 @@ export function StepPlayers({
   pool: Player[]
   twoPots: boolean
   pots: ID[][]
+  /** feste Teams (nur die gültigen) */
+  fixed: [ID, ID][]
   units: number
   unitLabel: string
   problem: string
@@ -144,7 +147,15 @@ export function StepPlayers({
   const [activePot, setActivePot] = useState(1)
   const [newName, setNewName] = useState('')
   const [addError, setAddError] = useState('')
+  // Festes Team anlegen: false = aus, null = erster Spieler fehlt, sonst der erste Spieler
+  const [pairing, setPairing] = useState<ID | null | false>(false)
   const target = twoPots ? activePot : 1
+  const nameOf = (id: ID) => pool.find((p) => p.id === id)?.name ?? '?'
+  const partnerOf = new Map<ID, ID>()
+  for (const [a, b] of fixed) {
+    partnerOf.set(a, b)
+    partnerOf.set(b, a)
+  }
   const pickedCount = Object.keys(draft.picks).filter((id) => pool.some((p) => p.id === id)).length
 
   // Lostopf-Vorschläge aus der Spielerliste, die von der Auswahl abweichen
@@ -154,12 +165,31 @@ export function StepPlayers({
   const list = pool.filter((p) => (filter === 'all' || draft.picks[p.id]) && (!q || nameKey(p.name).includes(q)))
 
   function toggle(p: Player) {
+    if (pairing !== false) return pairWith(p)
     const picks = { ...draft.picks }
     const cur = picks[p.id]
+    // Ein Spieler aus einem festen Team: Antippen nimmt ihn heraus und löst das Team auf
+    if (partnerOf.has(p.id)) {
+      delete picks[p.id]
+      return update({ picks, fixed: fixed.filter((f) => !f.includes(p.id)) })
+    }
     if (cur && (!twoPots || cur === target)) delete picks[p.id]
     else picks[p.id] = target
     update({ picks })
   }
+
+  function pairWith(p: Player) {
+    if (partnerOf.has(p.id)) return
+    if (pairing === null) return setPairing(p.id)
+    if (pairing === p.id) return setPairing(null)
+    const first = pairing as ID
+    const picks = { ...draft.picks }
+    for (const id of [first, p.id]) if (!picks[id]) picks[id] = target
+    update({ picks, fixed: [...fixed, [first, p.id]] })
+    setPairing(false)
+  }
+
+  const unpair = (pair: [ID, ID]) => update({ fixed: fixed.filter((f) => f !== pair) })
 
   function add() {
     const name = newName.trim().replace(/\s+/g, ' ')
@@ -221,25 +251,38 @@ export function StepPlayers({
           </div>
         )}
 
-        <ul className="ptiles">
+        {pairing !== false && (
+          <div className="fixed-bar" role="status">
+            <Icon name="people" size={20} />
+            <span>{pairing ? <>Jetzt den Partner von <strong>{nameOf(pairing)}</strong> antippen</> : 'Festes Team: Tippe die zwei Spieler an, die zusammen spielen'}</span>
+            <button type="button" className="btn btn-outline btn-mini" onClick={() => setPairing(false)}>
+              Abbrechen
+            </button>
+          </div>
+        )}
+
+        <ul className={pairing !== false ? 'ptiles is-pairing' : 'ptiles'}>
           {list.map((p) => {
             const pot = draft.picks[p.id]
-            const cls = ['ptile', pot ? 'is-picked' : '', twoPots && pot ? `pot-${pot}` : ''].filter(Boolean).join(' ')
+            const mate = partnerOf.get(p.id)
+            const cls = ['ptile', pot ? 'is-picked' : '', twoPots && pot && !mate ? `pot-${pot}` : '', mate ? 'is-fixed' : '', pairing === p.id ? 'is-first' : ''].filter(Boolean).join(' ')
             return (
               <li key={p.id}>
                 <button
                   type="button"
                   className={cls}
                   aria-pressed={!!pot}
-                  aria-label={pot ? `${p.name}${twoPots ? `, Topf ${pot}` : ''}, ausgewählt` : p.name}
+                  aria-label={mate ? `${p.name}, festes Team mit ${nameOf(mate)}` : pot ? `${p.name}${twoPots ? `, Topf ${pot}` : ''}, ausgewählt` : p.name}
+                  disabled={pairing !== false && !!mate}
                   onClick={() => toggle(p)}
                 >
                   <span className="ptile-badge" aria-hidden="true">
-                    {pot ? twoPots ? pot : <Icon name="check" size={15} strokeWidth={3} /> : null}
+                    {mate ? <Icon name="people" size={14} strokeWidth={2.5} /> : pot ? twoPots ? pot : <Icon name="check" size={15} strokeWidth={3} /> : null}
                   </span>
                   <span className={pot ? 'is-on' : ''}>
                     <Photo name={p.name} />
                   </span>
+                  {mate && <span className="ptile-mate">mit {nameOf(mate)}</span>}
                 </button>
               </li>
             )
@@ -279,6 +322,38 @@ export function StepPlayers({
             <Switch label="Zwei Lostöpfe" checked={draft.twoPots} onChange={(twoPots) => update(twoPots ? { twoPots, picks: suggestedPots(draft.picks, pool) } : { twoPots })} />
           </ControlRow>
         )}
+        {team && (
+          <div className="fixed-box">
+            <div className="fixed-head">
+              <span className="label">Feste Teams</span>
+              <span className="field-note">werden nicht zugelost</span>
+            </div>
+            {fixed.length > 0 && (
+              <ul className="fixed-list">
+                {fixed.map((pair) => (
+                  <li key={pair.join('+')}>
+                    <Icon name="people" size={16} />
+                    <span>{pair.map(nameOf).join(' & ')}</span>
+                    <button type="button" className="fixed-remove" onClick={() => unpair(pair)} aria-label={`Festes Team ${pair.map(nameOf).join(' & ')} auflösen`} title="Auflösen">
+                      <Icon name="close" size={15} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {pairing === false ? (
+              <button type="button" className="btn btn-outline btn-mini" onClick={() => setPairing(null)}>
+                <Icon name="plus" size={14} strokeWidth={2.5} />
+                Festes Team
+              </button>
+            ) : (
+              <button type="button" className="btn btn-outline btn-mini" onClick={() => setPairing(false)}>
+                Abbrechen
+              </button>
+            )}
+            {fixed.length > 0 && <p className="field-note">Kommt als ein Los in die Auslosung – so landet es trotzdem per Los in einer Gruppe.</p>}
+          </div>
+        )}
         {twoPots ? (
           <div className="pot-sum">
             <div className="pot-sum-box pot-1">
@@ -292,6 +367,17 @@ export function StepPlayers({
               <span className="pot-sum-n">{pots[1].length}</span>
               <span className="pot-sum-label">Topf 2</span>
             </div>
+            {fixed.length > 0 && (
+              <>
+                <span className="pot-sum-plus" aria-hidden="true">
+                  +
+                </span>
+                <div className="pot-sum-box pot-fixed">
+                  <span className="pot-sum-n">{fixed.length}</span>
+                  <span className="pot-sum-label">fest</span>
+                </div>
+              </>
+            )}
             <span className="pot-sum-plus" aria-hidden="true">
               =
             </span>
@@ -305,7 +391,11 @@ export function StepPlayers({
             <span className="wiz-count-n">{pickedCount}</span>
             <span className="wiz-count-text">
               <strong>Spieler ausgewählt</strong>
-              {team ? `ergibt ${units} Zweier-Teams – sie werden ausgelost.` : 'Die Startplätze werden ausgelost.'}
+              {team
+                ? fixed.length
+                  ? `ergibt ${units} Zweier-Teams – ${fixed.length === 1 ? 'eins steht fest' : `${fixed.length} stehen fest`}, die anderen werden ausgelost.`
+                  : `ergibt ${units} Zweier-Teams – sie werden ausgelost.`
+                : 'Die Startplätze werden ausgelost.'}
             </span>
           </div>
         )}
@@ -314,6 +404,7 @@ export function StepPlayers({
         ) : (
           team &&
           !twoPots &&
+          !fixed.length &&
           pickedCount % 2 === 1 && (
             <p className="wiz-hint">
               <Icon name="people" size={16} />

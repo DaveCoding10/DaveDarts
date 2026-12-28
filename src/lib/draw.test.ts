@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Player, Tournament, TournamentSettings } from '../domain/types'
-import { drawAll, drawNext, drawSlots, knownPlayers, participantsFromDraw, planSummary, potForNext, potProblem } from './draw'
+import { candidates, cleanFixed, drawAll, drawNext, drawPots, drawSlots, fixedLot, isFixedLot, knownPlayers, lotMembers, participantsFromDraw, planSummary, potForNext, potProblem, remainingIn } from './draw'
 
 const settings = (over: Partial<TournamentSettings> = {}): TournamentSettings => ({
   format: 'groups',
@@ -81,5 +81,50 @@ describe('Bekannte Spieler', () => {
       { id: 'neu', name: 'anna', pot: 1 },
       { id: 'b', name: 'Ben' },
     ])
+  })
+})
+
+describe('Feste Teams', () => {
+  const seq = (...xs: number[]) => {
+    let i = 0
+    return () => xs[i++ % xs.length]
+  }
+  const pairsOf = (d: string[]) => Array.from({ length: d.length / 2 }, (_, i) => [d[2 * i], d[2 * i + 1]])
+
+  it('legt ein festes Team als ein Los in den ersten Topf und zieht es zusammen', () => {
+    const fixed: [string, string][] = [['f1', 'f2']]
+    const pots = drawPots([['a1', 'a2'], ['b1', 'b2']], fixed)
+    expect(pots[0]).toEqual(['a1', 'a2', fixedLot(['f1', 'f2'])])
+    for (const r of [0, 0.5, 0.99]) {
+      const d = drawAll(pots, [], 'team', seq(r, 0.3, 0.7))
+      expect([...d].sort()).toEqual(['a1', 'a2', 'b1', 'b2', 'f1', 'f2'])
+      const pairs = pairsOf(d)
+      expect(pairs).toContainEqual(['f1', 'f2'])
+      // alle anderen Teams: einer aus Topf 1, einer aus Topf 2
+      for (const [x, y] of pairs.filter((p) => p[0] !== 'f1')) expect([x[0], y[0]]).toEqual(['a', 'b'])
+    }
+  })
+
+  it('zieht ein festes Team nur, wenn ein neues Team beginnt', () => {
+    const pots = drawPots([['a', 'b', 'c', 'd']], [['f1', 'f2']])
+    expect(candidates(pots, [], 'team')).toHaveLength(5)
+    expect(candidates(pots, ['a'], 'team')).toEqual(['b', 'c', 'd'])
+    const d = drawAll(pots, [], 'team', seq(0.99, 0.1, 0.5))
+    expect(d.slice(0, 2)).toEqual(['f1', 'f2'])
+    expect(remainingIn(pots, 0, ['f1', 'f2'])).toEqual(['a', 'b', 'c', 'd'])
+    expect(potForNext(pots, d, 'team')).toBe(-1)
+  })
+
+  it('prüft die Zahl der übrigen Spieler und räumt ungültige Paare weg', () => {
+    expect(potProblem([['a', 'b', 'c']], 'team', 1)).toMatch(/gerade Zahl Spieler \(jetzt 3\)/)
+    expect(potProblem([['a', 'b']], 'team', 1)).toBe('')
+    expect(potProblem([[]], 'team', 2)).toBe('')
+    expect(potProblem([['a'], ['b', 'c']], 'team', 1)).toMatch(/gleich viele/)
+    expect(cleanFixed([['a', 'b'], ['b', 'c'], ['x', 'd'], ['c', 'd']], ['a', 'b', 'c', 'd'])).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ])
+    expect(lotMembers(fixedLot(['p-1', 'p-2']))).toEqual(['p-1', 'p-2'])
+    expect(isFixedLot('p-1')).toBe(false)
   })
 })

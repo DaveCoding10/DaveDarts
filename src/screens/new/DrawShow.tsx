@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ID, Player, TournamentMode, TournamentSettings } from '../../domain/types'
-import { drawAll, drawNext, drawSlots, potForNext, remainingIn } from '../../lib/draw'
+import { candidates, drawAll, drawNext, drawSlots, isFixedLot, lotMembers, potForNext, remainingIn } from '../../lib/draw'
 import { Photo } from '../../ui/BoardCard'
 import { Icon } from '../../ui/Icon'
 import { LogoMark } from '../../ui/Logo'
@@ -24,7 +24,10 @@ interface Props {
   mode: TournamentMode
   twoPots: boolean
   players: Player[]
+  /** Lostöpfe; feste Teams liegen als ein Los im ersten Topf */
   pots: ID[][]
+  /** feste Teams */
+  fixed: [ID, ID][]
   settings: TournamentSettings
   drawn: ID[]
   onChange: (drawn: ID[]) => void
@@ -38,11 +41,12 @@ interface Props {
  * Auslosung im Look einer TV-Show: das gezogene Team groß in der Mitte,
  * daneben die Lostöpfe, darunter Gruppen bzw. K.O.-Spiele, die sich füllen.
  */
-export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn, onChange, onBack, onCreate, busy, error }: Props) {
+export function DrawShow({ title, mode, twoPots, players, pots, fixed, settings, drawn, onChange, onBack, onCreate, busy, error }: Props) {
   const team = mode === 'team'
   const per = team ? 2 : 1
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players])
-  const name = (id: ID | undefined) => (id ? (byId.get(id)?.name ?? '?') : '')
+  const name = (id: ID | undefined) => (id ? lotMembers(id).map((m) => byId.get(m)?.name ?? '?').join(' & ') : '')
+  const isFixedPair = (a: ID | undefined, b: ID | undefined) => !!a && !!b && fixed.some(([x, y]) => x === a && y === b)
   const total = players.length
   const units = Math.ceil(total / per)
   const { slots, buckets } = useMemo(() => drawSlots(units, settings), [units, settings])
@@ -50,7 +54,8 @@ export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn,
   const potNext = potForNext(pots, drawn, mode)
   const done = potNext < 0
   const [spin, setSpin] = useState<string | null>(null)
-  const [fresh, setFresh] = useState<ID | null>(null)
+  // Spieler des zuletzt gezogenen Loses (ein festes Team sind zwei)
+  const [fresh, setFresh] = useState<ID[]>([])
   const timers = useRef<number[]>([])
 
   useEffect(() => () => timers.current.forEach((t) => clearTimeout(t)), [])
@@ -69,10 +74,10 @@ export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn,
     const commit = () => {
       const d = drawNext(pots, drawn, mode)
       setSpin(null)
-      setFresh(d[d.length - 1])
+      setFresh(d.slice(drawn.length))
       onChange(d)
     }
-    const names = remainingIn(pots, potNext, drawn).map((id) => name(id))
+    const names = candidates(pots, drawn, mode).map((id) => name(id))
     if (reducedMotion() || names.length < 2) return commit()
     let i = Math.floor(Math.random() * names.length)
     setSpin(names[i])
@@ -85,12 +90,15 @@ export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn,
 
   const undo = () => {
     if (spin !== null || !drawn.length) return
-    setFresh(null)
-    onChange(drawn.slice(0, -1))
+    setFresh([])
+    // ein festes Team kommt als Ganzes zurück in den Topf
+    const n = drawn.length
+    const back = n >= 2 && n % 2 === 0 && isFixedPair(drawn[n - 2], drawn[n - 1]) ? 2 : 1
+    onChange(drawn.slice(0, -back))
   }
   const rest = () => {
     if (spin !== null || done) return
-    setFresh(null)
+    setFresh([])
     onChange(drawAll(pots, drawn, mode))
   }
 
@@ -126,7 +134,7 @@ export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn,
   const unitRow = (index: number) => {
     const ids = Array.from({ length: sizeOf(index) }, (_, k) => drawn[index * per + k])
     const complete = ids.every(Boolean)
-    const isFresh = fresh !== null && ids.includes(fresh)
+    const isFresh = ids.some((id) => !!id && fresh.includes(id))
     const label = ids.some(Boolean) ? ids.map((id) => (id ? name(id) : '…')).join(' & ') : `${unitWord} ${index + 1}`
     return (
       <div key={index} className={['dunit', isFresh ? 'is-fresh' : '', complete ? 'is-full' : ''].filter(Boolean).join(' ')}>
@@ -134,7 +142,7 @@ export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn,
         <span className="dunit-photos">
           {ids.map((id, k) =>
             id ? (
-              <span key={k} className={id === fresh ? 'dmini is-active' : 'dmini'}>
+              <span key={k} className={fresh.includes(id) ? 'dmini is-active' : 'dmini'}>
                 <Photo name="" />
               </span>
             ) : (
@@ -147,7 +155,9 @@ export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn,
     )
   }
 
-  const announce = fresh ? `${name(fresh)} gezogen${slot ? ` · ${unitWord} ${stageIndex + 1} · ${slot.target}` : ''}` : ''
+  const freshFixed = fresh.length === 2
+  const stageFixed = isFixedPair(members[0], members[1])
+  const announce = fresh.length ? `${fresh.map(name).join(' & ')}${freshFixed ? ' (festes Team)' : ''} gezogen${slot ? ` · ${unitWord} ${stageIndex + 1} · ${slot.target}` : ''}` : ''
 
   return (
     <div className="draw" role="region" aria-label="Auslosung">
@@ -188,8 +198,8 @@ export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn,
           <div className={members.length > 1 ? 'draw-halves' : 'draw-halves draw-halves-one'}>
             {members.map((id, k) => {
               const spinning = filling !== null && filling === stageIndex * per + k
-              const isFresh = !!id && id === fresh
-              const potLabel = twoPots ? `Topf ${k + 1}` : `Los ${stageIndex * per + k + 1}`
+              const isFresh = !!id && fresh.includes(id)
+              const potLabel = stageFixed ? 'Festes Team' : twoPots ? `Topf ${k + 1}` : `Los ${stageIndex * per + k + 1}`
               return (
                 <div key={k} className={['draw-half', `draw-half-${k}`, isFresh || spinning ? 'is-on' : ''].join(' ')}>
                   {id ? (
@@ -229,7 +239,16 @@ export function DrawShow({ title, mode, twoPots, players, pots, settings, drawn,
                 {left.length ? (
                   <ul className="dpot-list">
                     {pot.map((id) =>
-                      drawn.includes(id) ? null : (
+                      !left.includes(id) ? null : isFixedLot(id) ? (
+                        <li key={id} className="dpot-fixed" title={`${name(id)} · festes Team`}>
+                          <span className="dpot-fixed-photos">
+                            {lotMembers(id).map((m) => (
+                              <Photo key={m} name={name(m)} />
+                            ))}
+                          </span>
+                          <span className="dpot-fixed-label">festes Team</span>
+                        </li>
+                      ) : (
                         <li key={id}>
                           <Photo name={name(id)} />
                         </li>

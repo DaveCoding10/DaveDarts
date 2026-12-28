@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { createTournament, nameKey } from '../../domain/tournament'
 import type { ID, Player, Tournament } from '../../domain/types'
-import { participantsFromDraw, potProblem } from '../../lib/draw'
+import { cleanFixed, drawPots, participantsFromDraw, potProblem } from '../../lib/draw'
 import { dateDe, FORMAT_LABEL } from '../../lib/format'
 import { buildRoster } from '../../lib/players'
 import { useAuth, usePlayers, useStore, useTournaments } from '../../store/StoreContext'
@@ -47,14 +47,18 @@ function Wizard({ tournaments }: { tournaments: Tournament[] }) {
   const team = draft.mode === 'team'
   const twoPots = team && draft.twoPots
   const picked = pool.filter((p) => draft.picks[p.id])
+  // Feste Teams werden nicht zugelost: ihre Spieler stehen in keinem Topf
+  const fixed = team ? cleanFixed(draft.fixed, picked.map((p) => p.id)) : []
+  const inFixed = new Set(fixed.flat())
+  const free = picked.filter((p) => !inFixed.has(p.id))
   const pots: ID[][] = twoPots
-    ? [picked.filter((p) => draft.picks[p.id] === 1).map((p) => p.id), picked.filter((p) => draft.picks[p.id] === 2).map((p) => p.id)]
-    : [picked.map((p) => p.id)]
-  const units = team ? Math.ceil(picked.length / 2) : picked.length
+    ? [free.filter((p) => draft.picks[p.id] === 1).map((p) => p.id), free.filter((p) => draft.picks[p.id] === 2).map((p) => p.id)]
+    : [free.map((p) => p.id)]
+  const units = team ? fixed.length + Math.ceil(free.length / 2) : picked.length
   const settings = fitSettings(draft.settings, units)
 
   const basicsOk = draft.name.trim() !== '' && /^\d{4}-\d{2}-\d{2}$/.test(draft.date)
-  const playersProblem = potProblem(pots, draft.mode)
+  const playersProblem = potProblem(pots, draft.mode, fixed.length)
   const reachable = [true, basicsOk, basicsOk && !playersProblem, basicsOk && !playersProblem]
   const step = reachable[draft.step] ? draft.step : 0
   const go = (s: number) => reachable[s] && update({ step: s })
@@ -62,7 +66,9 @@ function Wizard({ tournaments }: { tournaments: Tournament[] }) {
   const unit = team ? 'Teams' : 'Spieler'
   const summaries = [
     basicsOk ? `${draft.name.trim()} · ${dateDe(draft.date).slice(0, 6)}` : 'Name und Datum',
-    picked.length ? (twoPots ? `Topf 1: ${pots[0].length} · Topf 2: ${pots[1].length}` : `${picked.length} ausgewählt`) : 'Wer spielt mit?',
+    picked.length
+      ? (twoPots ? `Topf 1: ${pots[0].length} · Topf 2: ${pots[1].length}` : `${picked.length} ausgewählt`) + (fixed.length ? ` · ${fixed.length === 1 ? '1 festes Team' : `${fixed.length} feste Teams`}` : '')
+      : 'Wer spielt mit?',
     `${FORMAT_LABEL[settings.format]} · ${settings.match.startScore}`,
     team ? (twoPots ? 'Teams aus zwei Töpfen' : 'Teams per Los') : 'Startplätze per Los',
   ]
@@ -90,7 +96,8 @@ function Wizard({ tournaments }: { tournaments: Tournament[] }) {
         mode={draft.mode}
         twoPots={twoPots}
         players={picked}
-        pots={pots}
+        pots={drawPots(pots, fixed)}
+        fixed={fixed}
         settings={settings}
         drawn={draft.drawn}
         onChange={(drawn) => update({ drawn })}
@@ -162,6 +169,7 @@ function Wizard({ tournaments }: { tournaments: Tournament[] }) {
           pool={pool}
           twoPots={twoPots}
           pots={pots}
+          fixed={fixed}
           units={units}
           unitLabel={unit}
           problem={playersProblem}

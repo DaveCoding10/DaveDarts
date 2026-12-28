@@ -17,6 +17,8 @@ export interface Draft {
   /** neu angelegte Spieler, die es in früheren Turnieren noch nicht gab */
   added: Player[]
   settings: TournamentSettings
+  /** feste Teams (nur Zweier): je zwei Spieler, die nicht zugelost werden */
+  fixed?: [ID, ID][]
   /** gezogene Lose (Spieler-IDs) in Reihenfolge */
   drawn: ID[]
   /** Testturnier: zählt nicht für die Statistiken (fehlt = zählt) */
@@ -73,7 +75,7 @@ function load(): Draft {
 }
 
 /** Felder, nach deren Änderung eine angefangene Auslosung nicht mehr passt */
-const RESETS_DRAW: (keyof Draft)[] = ['mode', 'twoPots', 'picks', 'added', 'settings']
+const RESETS_DRAW: (keyof Draft)[] = ['mode', 'twoPots', 'picks', 'added', 'settings', 'fixed']
 
 export function useDraft(): [Draft, (patch: Partial<Draft>) => void, () => void] {
   const [draft, setDraft] = useState<Draft>(load)
