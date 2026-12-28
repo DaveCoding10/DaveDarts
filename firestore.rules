@@ -23,6 +23,15 @@ service cloud.firestore {
       }
     }
 
+    // Feste Spielerliste mit Fotos (Seite „Spieler“).
+    // Ein Foto ist ein kleines JPEG (rund 50 KB) direkt im Dokument.
+    match /players/{pid} {
+      allow read: if true;
+      allow write: if isOrganizer()
+        && (!('photo' in request.resource.data) || request.resource.data.photo.size() < 400000);
+      allow delete: if isOrganizer();
+    }
+
     // Für die Allzeit-Statistik werden alle Spiele auf einmal gelesen.
     match /{path=**}/matches/{mid} {
       allow read: if true;

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { deriveTournament, type TournamentView } from '../domain/tournament'
-import type { ID, MatchState, Tournament } from '../domain/types'
+import type { ID, MatchState, RosterPlayer, Tournament } from '../domain/types'
 import { firebaseConfig } from '../firebase-config'
 import { createLocalStore } from './localStore'
 import type { AuthUser, Store } from './types'
@@ -62,6 +62,13 @@ export function useMatches(tid: ID): Record<ID, MatchState> | undefined {
 export function useAllMatches(): Record<ID, Record<ID, MatchState>> | undefined {
   const store = useStore()
   return useSubscription<Record<ID, Record<ID, MatchState>>>((cb) => store.subscribeAllMatches(cb), [store])
+}
+
+/** Feste Spielerliste. error: z. B. „Missing or insufficient permissions“, wenn die Firestore-Regel fehlt. */
+export function usePlayers(): { players: RosterPlayer[] | undefined; error: string } {
+  const store = useStore()
+  const value = useSubscription<{ list: RosterPlayer[]; error: string }>((cb) => store.subscribePlayers((list, error) => cb({ list, error: error ?? '' })), [store])
+  return { players: value?.list, error: value?.error ?? '' }
 }
 
 export function useAuth(): { user: AuthUser | null; canEdit: boolean; ready: boolean } {

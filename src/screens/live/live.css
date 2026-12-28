@@ -356,6 +356,15 @@
   outline-offset: calc(-3 * var(--u));
 }
 
+.lvp-frame.has-photo {
+  padding-top: 0;
+}
+
+/* Im laufenden Spiel tritt die Seite, die nicht wirft, etwas zurück */
+.lvb.is-live .lvh:not(.is-on) .lvp-frame .photo-img {
+  filter: brightness(0.72) saturate(0.85);
+}
+
 .lvp-frame svg {
   display: block;
   width: 100%;

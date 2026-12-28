@@ -1,4 +1,4 @@
-import type { ID, MatchState, Tournament } from '../domain/types'
+import type { ID, MatchState, RosterPlayer, Tournament } from '../domain/types'
 
 export interface AuthUser {
   email: string
@@ -25,6 +25,10 @@ export interface Store {
   saveMatch(m: MatchState): Promise<void>
   /** Setzt nur die Boards von Spielen – alle auf einmal (legt fehlende Dokumente an). */
   setMatchBoards(tid: ID, changes: BoardChange[]): Promise<void>
+  /** Feste Spielerliste mit Fotos. Bei einem Fehler (z. B. fehlende Firestore-Regel) kommt eine leere Liste und der Fehler. */
+  subscribePlayers(cb: (list: RosterPlayer[], error?: string) => void): Unsubscribe
+  savePlayer(p: RosterPlayer): Promise<void>
+  deletePlayer(id: ID): Promise<void>
   subscribeAuth(cb: (user: AuthUser | null) => void): Unsubscribe
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>

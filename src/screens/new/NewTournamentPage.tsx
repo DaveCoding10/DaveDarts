@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { createTournament, nameKey } from '../../domain/tournament'
-import type { ID, Player } from '../../domain/types'
-import { knownPlayers, participantsFromDraw, potProblem } from '../../lib/draw'
+import type { ID, Player, Tournament } from '../../domain/types'
+import { participantsFromDraw, potProblem } from '../../lib/draw'
 import { dateDe, FORMAT_LABEL } from '../../lib/format'
-import { useAuth, useStore, useTournaments } from '../../store/StoreContext'
+import { buildRoster } from '../../lib/players'
+import { useAuth, usePlayers, useStore, useTournaments } from '../../store/StoreContext'
 import { Icon } from '../../ui/Icon'
 import { DrawShow } from './DrawShow'
 import { fitSettings, useDraft } from './draft'
@@ -21,14 +22,22 @@ export function NewTournamentPage() {
 
 const STEP_NAMES = ['Grunddaten', 'Spieler', 'Modus & Regeln', 'Auslosung']
 
-function Wizard({ tournaments }: { tournaments: Parameters<typeof knownPlayers>[0] }) {
+function Wizard({ tournaments }: { tournaments: Tournament[] }) {
   const store = useStore()
   const navigate = useNavigate()
   const [draft, update, clear] = useDraft()
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState('')
 
-  const known = useMemo(() => knownPlayers(tournaments), [tournaments])
+  const { players: saved } = usePlayers()
+  // Spielerliste (Seite „Spieler“) plus alle aus früheren Turnieren – ohne die aus der Liste genommenen
+  const known = useMemo(
+    () =>
+      buildRoster(saved ?? [], tournaments)
+        .filter((e) => !e.hidden)
+        .map((e): Player => ({ id: e.id, name: e.name, ...(e.pot ? { pot: e.pot } : {}) })),
+    [saved, tournaments],
+  )
   // Alle wählbaren Spieler: aus früheren Turnieren plus neu angelegte
   const pool = useMemo(() => {
     const keys = new Set(known.map((p) => nameKey(p.name)))

@@ -12,6 +12,8 @@ import { matchResult, matchTag, qualifiers, slotName } from '../../lib/schedule'
 import { useWakeLock } from '../../lib/wakeLock'
 import { useTournamentView } from '../../store/StoreContext'
 import { Icon } from '../../ui/Icon'
+import { usePhotoOf } from '../../ui/photoContext'
+import { PhotoImg } from '../../ui/photos'
 import './live.css'
 
 /**
@@ -104,13 +106,18 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
 // Boards
 
 function LivePhoto({ name, active = false, badge = false }: { name: string; active?: boolean; badge?: boolean }) {
+  const src = usePhotoOf()(name)
   return (
     <div className={active ? 'lvp is-active' : 'lvp'}>
-      <div className="lvp-frame">
-        <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-          <circle cx="50" cy="44" r="21" />
-          <path d="M10 120 C10 88 28 72 50 72 C72 72 90 88 90 120 Z" />
-        </svg>
+      <div className={src ? 'lvp-frame has-photo' : 'lvp-frame'}>
+        {src ? (
+          <PhotoImg src={src} />
+        ) : (
+          <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+            <circle cx="50" cy="44" r="21" />
+            <path d="M10 120 C10 88 28 72 50 72 C72 72 90 88 90 120 Z" />
+          </svg>
+        )}
         {badge && <span className="lvp-badge">Am Wurf</span>}
       </div>
       <span className="lvp-name">{name}</span>
@@ -119,16 +126,24 @@ function LivePhoto({ name, active = false, badge = false }: { name: string; acti
 }
 
 function LiveAvatars({ players }: { players: string[] }) {
+  const photoOf = usePhotoOf()
   return (
     <span className="lv-avs" aria-hidden="true">
-      {players.map((p, i) => (
-        <span key={i} className="lv-av" title={p}>
-          <svg viewBox="0 0 100 100">
-            <circle cx="50" cy="40" r="19" />
-            <path d="M14 104 C14 74 30 64 50 64 C70 64 86 74 86 104 Z" />
-          </svg>
-        </span>
-      ))}
+      {players.map((p, i) => {
+        const src = photoOf(p)
+        return (
+          <span key={i} className="lv-av" title={p}>
+            {src ? (
+              <PhotoImg src={src} className="avatar-img" />
+            ) : (
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="40" r="19" />
+                <path d="M14 104 C14 74 30 64 50 64 C70 64 86 74 86 104 Z" />
+              </svg>
+            )}
+          </span>
+        )
+      })}
     </span>
   )
 }

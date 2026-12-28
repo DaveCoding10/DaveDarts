@@ -4,16 +4,23 @@ import type { TournamentView } from '../domain/tournament'
 import type { Side } from '../domain/types'
 import { liveMatch, sideInfo, type SideInfo } from '../lib/overview'
 import { Icon } from './Icon'
+import { usePhotoOf } from './photoContext'
+import { PhotoImg } from './photos'
 
-/** Platzhalter für ein Spielerfoto im Paarungs-Look (Kopf und Schultern im Rahmen). */
+/** Spielerfoto im Paarungs-Look – ohne Foto ein Platzhalter (Kopf und Schultern im Rahmen). */
 export function Photo({ name, active = false }: { name: string; active?: boolean }) {
+  const src = usePhotoOf()(name)
   return (
     <span className={active ? 'photo is-active' : 'photo'}>
-      <span className="photo-frame">
-        <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-          <circle cx="50" cy="44" r="21" />
-          <path d="M10 120 C10 88 28 72 50 72 C72 72 90 88 90 120 Z" />
-        </svg>
+      <span className={src ? 'photo-frame has-photo' : 'photo-frame'}>
+        {src ? (
+          <PhotoImg src={src} />
+        ) : (
+          <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+            <circle cx="50" cy="44" r="21" />
+            <path d="M10 120 C10 88 28 72 50 72 C72 72 90 88 90 120 Z" />
+          </svg>
+        )}
       </span>
       <span className="photo-name">{name}</span>
     </span>

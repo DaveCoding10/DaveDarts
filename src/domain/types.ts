@@ -14,6 +14,23 @@ export interface Player {
   pot?: number
 }
 
+/**
+ * Ein Spieler in der festen Spielerliste (Seite „Spieler“), unabhängig von Turnieren.
+ * Die ID ist dieselbe wie in den Turnieren, in denen er mitspielt.
+ */
+export interface RosterPlayer {
+  id: ID
+  name: string
+  /** Vorschlag für die Auslosung: 1 = stärker, 2 = schwächer, 0 = ohne */
+  pot?: number
+  /** Foto als JPEG (data:-URL), zugeschnitten auf 4 : 5 */
+  photo?: string
+  /** aus der Liste genommen – alte Turniere bleiben, wie sie sind */
+  hidden?: boolean
+  createdAt: number
+  updatedAt: number
+}
+
 /** Ein Teilnehmer im Turnier: ein Spieler (Einzel) oder ein Zweier-Team. */
 export interface Participant {
   id: ID

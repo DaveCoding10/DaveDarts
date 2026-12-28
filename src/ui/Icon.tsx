@@ -85,6 +85,41 @@ const PATHS = {
     </>
   ),
   swap: <path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />,
+  cam: (
+    <>
+      <path d="M3 8.5h3.5L8.5 5.5h7l2 3H21V19H3z" />
+      <circle cx="12" cy="13.2" r="3.6" />
+    </>
+  ),
+  image: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="1.5" />
+      <circle cx="8.5" cy="9.5" r="1.8" />
+      <path d="M21 15.5l-5-5-9 9" />
+    </>
+  ),
+  crop: <path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" />,
+  rotate: (
+    <>
+      <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+      <path d="M20 4v7h-7" />
+    </>
+  ),
+  flip: (
+    <>
+      <path d="M3 8.5h3.5L8.5 5.5h7l2 3H21V19H3z" />
+      <path d="M9 13.5a3 3 0 0 1 5.2-2M15 12.5a3 3 0 0 1-5.2 2" />
+    </>
+  ),
+  trash: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />,
+  skip: <path d="M5 5l9 7-9 7V5zM18 5v14" />,
+  warn: (
+    <>
+      <path d="M12 3l10 18H2z" />
+      <path d="M12 10v5M12 18h.01" />
+    </>
+  ),
+  sort: <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof PATHS

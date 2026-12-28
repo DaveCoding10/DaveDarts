@@ -13,7 +13,7 @@ import {
   setDoc,
   writeBatch,
 } from 'firebase/firestore'
-import type { ID, MatchState, Tournament } from '../domain/types'
+import type { ID, MatchState, RosterPlayer, Tournament } from '../domain/types'
 import type { Store } from './types'
 
 /**
@@ -30,6 +30,7 @@ export function createFirebaseStore(config: FirebaseOptions): Store {
   const auth = getAuth(app)
   const tCol = collection(db, 'tournaments')
   const mCol = (tid: ID) => collection(db, 'tournaments', tid, 'matches')
+  const pCol = collection(db, 'players')
   const onError = (e: Error) => console.error('Firestore:', e)
 
   return {
@@ -77,6 +78,21 @@ export function createFirebaseStore(config: FirebaseOptions): Store {
       const now = Date.now()
       for (const { matchId, board } of changes) batch.set(doc(mCol(tid), matchId), { id: matchId, tid, board, updatedAt: now }, { merge: true })
       await batch.commit()
+    },
+    subscribePlayers: (cb) =>
+      onSnapshot(
+        pCol,
+        (snap) => cb(snap.docs.map((d) => d.data() as RosterPlayer)),
+        (e) => {
+          onError(e)
+          cb([], e.message)
+        },
+      ),
+    async savePlayer(p) {
+      await setDoc(doc(pCol, p.id), p)
+    },
+    async deletePlayer(id) {
+      await deleteDoc(doc(pCol, id))
     },
     subscribeAuth: (cb) => onAuthStateChanged(auth, (u) => cb(u ? { email: u.email ?? '' } : null)),
     async signIn(email, password) {

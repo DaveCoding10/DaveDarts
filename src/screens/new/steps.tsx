@@ -101,6 +101,13 @@ export function StepBasics({ draft, update, nav }: { draft: Draft; update: Updat
 
 // ---------------------------------------------------------------- Schritt 2: Spieler
 
+/** Ausgewählte Spieler in den Topf legen, den die Spielerliste vorschlägt */
+function suggestedPots(picks: Record<ID, number>, pool: Player[]): Record<ID, number> {
+  const out = { ...picks }
+  for (const p of pool) if (out[p.id] && (p.pot === 1 || p.pot === 2)) out[p.id] = p.pot
+  return out
+}
+
 export function StepPlayers({
   draft,
   update,
@@ -130,6 +137,9 @@ export function StepPlayers({
   const [addError, setAddError] = useState('')
   const target = twoPots ? activePot : 1
   const pickedCount = Object.keys(draft.picks).filter((id) => pool.some((p) => p.id === id)).length
+
+  // Lostopf-Vorschläge aus der Spielerliste, die von der Auswahl abweichen
+  const differs = twoPots ? pool.filter((p) => draft.picks[p.id] && (p.pot === 1 || p.pot === 2) && draft.picks[p.id] !== p.pot).length : 0
 
   const q = nameKey(query)
   const list = pool.filter((p) => (filter === 'all' || draft.picks[p.id]) && (!q || nameKey(p.name).includes(q)))
@@ -194,6 +204,11 @@ export function StepPlayers({
               ]}
             />
             <span className="pot-picker-note">{activePot === 1 ? 'Topf 1: die etwas Stärkeren' : 'Topf 2: die anderen'}</span>
+            {differs > 0 && (
+              <button type="button" className="btn btn-outline btn-mini pot-suggest" onClick={() => update({ picks: suggestedPots(draft.picks, pool) })}>
+                Töpfe aus der Spielerliste ({differs})
+              </button>
+            )}
           </div>
         )}
 
@@ -252,7 +267,7 @@ export function StepPlayers({
         <DraftHead draft={draft} />
         {team && (
           <ControlRow label="Zwei Lostöpfe" note="Jedes Team bekommt einen Spieler aus jedem Topf.">
-            <Switch label="Zwei Lostöpfe" checked={draft.twoPots} onChange={(twoPots) => update({ twoPots })} />
+            <Switch label="Zwei Lostöpfe" checked={draft.twoPots} onChange={(twoPots) => update(twoPots ? { twoPots, picks: suggestedPots(draft.picks, pool) } : { twoPots })} />
           </ControlRow>
         )}
         {twoPots ? (

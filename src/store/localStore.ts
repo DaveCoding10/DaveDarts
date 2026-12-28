@@ -1,8 +1,9 @@
-import type { ID, MatchState, Tournament } from '../domain/types'
+import type { ID, MatchState, RosterPlayer, Tournament } from '../domain/types'
 import type { Store } from './types'
 
 const T_KEY = 'dartturnier:tournaments'
 const M_KEY = (tid: ID) => `dartturnier:matches:${tid}`
+const P_KEY = 'dartturnier:players'
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -31,6 +32,15 @@ export function createLocalStore(): Store {
     }
   }
   const tournaments = () => read<Record<ID, Tournament>>(T_KEY, {})
+  const players = () => read<Record<ID, RosterPlayer>>(P_KEY, {})
+  const writePlayers = (all: Record<ID, RosterPlayer>) => {
+    try {
+      localStorage.setItem(P_KEY, JSON.stringify(all))
+    } catch {
+      throw new Error('Der Speicher dieses Browsers ist voll – Fotos brauchen Platz. Lösche alte Turniere oder nutze den Live-Modus mit Firebase.')
+    }
+    notify()
+  }
 
   return {
     kind: 'local',
@@ -72,6 +82,15 @@ export function createLocalStore(): Store {
       }
       localStorage.setItem(M_KEY(tid), JSON.stringify(all))
       notify()
+    },
+    subscribePlayers: (cb) => listen(() => cb(Object.values(players()))),
+    async savePlayer(p) {
+      writePlayers({ ...players(), [p.id]: p })
+    },
+    async deletePlayer(id) {
+      const all = players()
+      delete all[id]
+      writePlayers(all)
     },
     subscribeAuth(cb) {
       cb(null)

@@ -236,6 +236,10 @@
   gap: 8px;
 }
 
+.mhalf:not(.is-on) .photo-img {
+  filter: brightness(0.72) saturate(0.85);
+}
+
 .mhalf-photos .photo {
   --pw: 84px;
   --ph: 94px;

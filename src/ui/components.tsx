@@ -1,13 +1,20 @@
 import type { OverviewStatus } from '../lib/overview'
+import { usePhotoOf } from './photoContext'
+import { PhotoImg } from './photos'
 
-/** Platzhalter für ein Spielerfoto (Fotos kommen mit der Spielerverwaltung). */
+/** Rundes Spielerfoto – ohne Foto ein Platzhalter (Kopf und Schultern). */
 export function Avatar({ name, active = false, size = 22, overlap = false }: { name: string; active?: boolean; size?: number; overlap?: boolean }) {
+  const src = usePhotoOf()(name)
   return (
     <span className={active ? 'avatar is-active' : 'avatar'} style={{ width: size, height: size, marginLeft: overlap ? -Math.round(size / 3) : undefined }} title={name}>
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="40" r="19" />
-        <path d="M14 104 C14 74 30 64 50 64 C70 64 86 74 86 104 Z" />
-      </svg>
+      {src ? (
+        <PhotoImg src={src} className="avatar-img" />
+      ) : (
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="40" r="19" />
+          <path d="M14 104 C14 74 30 64 50 64 C70 64 86 74 86 104 Z" />
+        </svg>
+      )}
     </span>
   )
 }
