@@ -29,6 +29,12 @@ function DraftHead({ draft }: { draft: Draft }) {
         <Icon name="cal" size={15} />
         {dateDe(draft.date, true)}
       </div>
+      {draft.noStats && (
+        <div className="meta wiz-date wiz-test">
+          <Icon name="info" size={15} />
+          Testturnier – zählt nicht für die Statistik
+        </div>
+      )}
     </div>
   )
 }
@@ -86,6 +92,9 @@ export function StepBasics({ draft, update, nav }: { draft: Draft; update: Updat
             />
           </div>
         </div>
+        <ControlRow label="Für die Statistik zählen" note="Aus für Testturniere – dann tauchen ihre Ergebnisse nicht in den Rekorden und der Ewigen Tabelle auf.">
+          <Switch label="Für die Statistik zählen" checked={!draft.noStats} onChange={(on) => update({ noStats: !on })} />
+        </ControlRow>
       </section>
       <Aside title="Dein Turnier" nav={nav}>
         <DraftHead draft={draft} />

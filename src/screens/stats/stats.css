@@ -1,0 +1,956 @@
+/* ==================================================================
+ * Statistiken über alle Turniere (R1 Ruhmeshalle)
+ * ================================================================== */
+
+.st-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 1600px;
+  min-height: calc(100dvh - 72px);
+  margin: 0 auto;
+  padding: 18px 24px 16px;
+}
+
+.st-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.st-titles {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-width: 0;
+}
+
+.st-h1 {
+  margin: 0;
+  padding-right: 0.1em;
+  font-family: var(--head);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 34px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.st-count {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.st-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.st-tools .seg-opt {
+  min-width: 84px;
+}
+
+.st-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 220px;
+  height: 40px;
+  background: var(--deep);
+  border: 1px solid var(--edge);
+  color: var(--soft);
+}
+
+.st-select:focus-within {
+  border-color: var(--gold);
+}
+
+.st-select select {
+  width: 100%;
+  height: 100%;
+  padding: 0 34px 0 12px;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.st-select option {
+  background: var(--panel);
+  color: #ffffff;
+}
+
+.st-select .icon {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+}
+
+.st-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  color: var(--gold);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.st-link:hover {
+  text-decoration: underline;
+}
+
+.st-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  background: rgba(255, 198, 41, 0.08);
+  border: 1px solid rgba(255, 198, 41, 0.45);
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.st-hint > .icon {
+  flex: none;
+  color: var(--gold);
+}
+
+.st-hint strong {
+  color: #ffffff;
+}
+
+.st-hint .st-link {
+  margin-left: auto;
+}
+
+.st-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 14px;
+  min-height: 0;
+}
+
+.st-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.st-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.st-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.st-h2 {
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.st-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ Ruhmeshalle */
+
+.st-hall {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(136px, calc((100% - 32px) / 5));
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 2px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.st-champ {
+  display: flex;
+  min-width: 0;
+  background: var(--deep);
+  border: 1px solid var(--line);
+}
+
+.st-champ.is-latest {
+  background: var(--hi);
+  border-color: var(--gold);
+}
+
+.st-champ-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 10px 10px;
+  color: inherit;
+}
+
+.st-champ-link:hover .st-champ-names {
+  color: var(--gold);
+}
+
+.st-champ-link:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+.st-champ-year {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+.st-champ-year strong {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--gold);
+}
+
+.st-champ-photos {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.st-photo {
+  display: block;
+  flex: none;
+  width: 56px;
+  height: 70px;
+  overflow: hidden;
+  background: var(--frame);
+  color: #3d5487;
+}
+
+.st-photo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.st-champ-names {
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.st-champ-final {
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--muted);
+}
+
+.st-champ.is-latest .st-champ-final {
+  color: var(--soft);
+}
+
+.st-champ-flag {
+  margin: auto -10px -10px;
+  padding: 4px 6px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.st-champ.is-next {
+  background: transparent;
+  border: 2px dashed var(--edge);
+}
+
+.st-champ.is-next .st-champ-link,
+li.st-champ.is-next {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--muted);
+}
+
+li.st-champ.is-next:not(:has(a)) {
+  flex-direction: column;
+  padding: 12px;
+}
+
+.st-champ.is-next .icon {
+  color: var(--edge);
+}
+
+.st-next-title {
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+
+.st-next-text {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ Rekorde */
+
+.st-recs-card {
+  flex: 1;
+}
+
+.st-recs {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(140px, 1fr);
+  gap: 8px;
+}
+
+.st-rec {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--deep);
+  border: 1px solid var(--line);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.st-rec:hover {
+  border-color: var(--edge);
+}
+
+.st-rec:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+.st-rec .avatars {
+  padding-top: 2px;
+}
+
+.st-rec .avatar {
+  --ring: var(--panel);
+}
+
+.st-rec-none {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border: 2px dashed var(--edge);
+  border-radius: 50%;
+}
+
+.st-rec-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.st-rec-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.st-rec-value {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1.05;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.st-rec.is-empty .st-rec-value {
+  color: var(--edge);
+}
+
+.st-rec-who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.st-rec.is-empty .st-rec-who {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.st-rec-when {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ Ewige Tabelle */
+
+.st-rank-card {
+  min-height: 0;
+}
+
+.st-ranks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-top-row {
+  background: var(--deep);
+}
+
+.st-top-row.is-first {
+  background: var(--hi);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.st-top-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 10px;
+  color: inherit;
+}
+
+a.st-top-in:hover .st-top-name {
+  color: var(--gold);
+}
+
+a.st-top-in:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+.st-top-rank {
+  width: 22px;
+  flex: none;
+  text-align: right;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--soft);
+}
+
+.st-top-row:nth-child(-n + 3) .st-top-rank {
+  color: var(--gold);
+}
+
+.st-top-row .avatar {
+  --ring: var(--panel);
+}
+
+.st-top-row.is-first .avatar {
+  --ring: var(--hi);
+}
+
+.st-top-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.st-top-team {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+.st-top-turn {
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.st-top-avg {
+  width: 58px;
+  flex: none;
+  text-align: right;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-rank-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+}
+
+/* ------------------------------------------------------------------ Leer & Fuß */
+
+.st-empty {
+  align-items: center;
+  gap: 14px;
+  padding: 50px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.st-empty p {
+  max-width: 460px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.st-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ Bestenliste */
+
+.dlg-best {
+  width: min(880px, 100%);
+}
+
+.st-best {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 18px;
+}
+
+.st-best-tabs {
+  height: auto;
+  min-height: 40px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.st-best-tabs .seg-opt {
+  flex: 1 0 auto;
+  padding: 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.st-best-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-best-row:nth-child(odd) {
+  background: var(--deep);
+}
+
+.st-best-row.is-first {
+  background: var(--hi);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.st-best-in {
+  display: grid;
+  grid-template-columns: 26px auto minmax(0, 1fr) minmax(0, 220px) 92px;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 3px 14px;
+  color: inherit;
+}
+
+a.st-best-in:hover strong {
+  color: var(--gold);
+}
+
+a.st-best-in:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+.st-best-rank {
+  text-align: right;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.st-best-row:nth-child(-n + 3) .st-best-rank {
+  color: var(--gold);
+}
+
+.st-best-row .avatar {
+  --ring: var(--panel);
+}
+
+.st-best-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.st-best-who strong {
+  font-size: 14px;
+}
+
+.st-best-who span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.st-best-when {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--soft);
+}
+
+.st-best-value {
+  text-align: right;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 22px;
+  white-space: nowrap;
+}
+
+.st-best-row.is-first .st-best-value {
+  color: var(--gold);
+}
+
+.st-best-empty {
+  margin: 0;
+  padding: 24px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.st-best-note {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.st-best-note .icon {
+  flex: none;
+}
+
+/* ------------------------------------------------------------------ Ganze Tabelle */
+
+.dlg-table {
+  width: min(1180px, 100%);
+}
+
+.st-table-wrap {
+  overflow: auto;
+  padding: 0 0 6px;
+}
+
+.st-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: right;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.st-table thead th.c-name {
+  text-align: left;
+}
+
+.st-th {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.st-th.is-on {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.st-table td,
+.st-table tbody th {
+  height: 36px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--soft);
+}
+
+.st-table .c-rank {
+  width: 34px;
+  padding-left: 16px;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.st-table tbody th.c-name {
+  text-align: left;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.st-table-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+}
+
+.st-table-who a {
+  color: inherit;
+}
+
+.st-table-who a:hover {
+  color: var(--gold);
+}
+
+.st-table td.is-sorted {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.st-table tr.is-unranked td,
+.st-table tr.is-unranked th {
+  opacity: 0.7;
+}
+
+.st-table-sep td {
+  height: 32px;
+  padding-left: 16px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--deep);
+}
+
+/* ------------------------------------------------------------------ Welche Turniere zählen? */
+
+.dlg-counted {
+  width: min(620px, 100%);
+}
+
+.st-counted {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 18px;
+}
+
+.st-counted-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-counted-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 54px;
+  padding: 6px 14px;
+  background: var(--deep);
+}
+
+.st-counted-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.st-counted-text strong {
+  font-size: 15px;
+  color: #ffffff;
+}
+
+.st-counted-row.is-off strong {
+  color: var(--muted);
+}
+
+.st-counted-state {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+/* ------------------------------------------------------------------ Kleinere Bildschirme */
+
+@media (max-width: 1100px) {
+  .st-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .st-rec-value {
+    font-size: 30px;
+  }
+}
+
+@media (max-width: 760px) {
+  .st-page {
+    padding: 14px 14px 12px;
+  }
+
+  .st-tools {
+    width: 100%;
+  }
+
+  .st-select {
+    flex: 1;
+    width: auto;
+  }
+
+  .st-hall {
+    grid-auto-columns: 136px;
+  }
+
+  .st-recs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: auto;
+  }
+
+  .st-rec {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .st-rec-value {
+    font-size: 26px;
+  }
+
+  .st-best {
+    padding: 12px;
+  }
+
+  .st-best-in {
+    grid-template-columns: 22px auto minmax(0, 1fr) auto;
+    padding: 4px 10px;
+  }
+
+  .st-best-when {
+    display: none;
+  }
+
+  .st-hint {
+    flex-wrap: wrap;
+  }
+}

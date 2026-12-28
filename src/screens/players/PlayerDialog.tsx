@@ -11,7 +11,8 @@ import { Segmented } from '../../ui/controls'
 import { Icon } from '../../ui/Icon'
 import { CropDialog } from './CropDialog'
 import { errorText, useFilePick } from './hooks'
-import { BigPhoto, Dialog } from './shared'
+import { Dialog } from '../../ui/Dialog'
+import { BigPhoto } from './shared'
 
 const POTS = [
   { value: 1, label: 'Topf 1 · stärker' },

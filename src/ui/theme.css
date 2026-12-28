@@ -510,6 +510,22 @@ button {
   --ring: var(--gold);
 }
 
+/* Turniersiege als kleiner Pokal mit Anzahl (Spielerseite, Statistiken) */
+.pl-title-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 5px;
+  background: var(--ink);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+}
+
 /* echte Fotos: füllen den Rahmen, der Kopf bleibt sichtbar */
 .photo-img,
 .avatar-img {

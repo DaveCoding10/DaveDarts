@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { average } from '../../domain/stats'
 import { nameKey } from '../../domain/tournament'
 import { cardLine, playerSummaries, type PlayerSummary, type RosterEntry } from '../../lib/players'
@@ -28,7 +28,13 @@ export function PlayersPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('name')
   const [query, setQuery] = useState('')
-  const [open, setOpen] = useState<Open>(null)
+  // ?profil=<id> öffnet ein Profil direkt (z. B. aus der Ewigen Tabelle)
+  const [params, setParams] = useSearchParams()
+  const [open, setOpenState] = useState<Open>(() => (params.get('profil') ? { kind: 'profile', id: params.get('profil')! } : null))
+  const setOpen = (o: Open) => {
+    setOpenState(o)
+    if (!o && params.has('profil')) setParams({}, { replace: true })
+  }
 
   const summaries = useMemo(() => (roster && views ? playerSummaries(views, roster) : undefined), [roster, views])
 

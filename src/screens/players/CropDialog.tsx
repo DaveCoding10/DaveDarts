@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { clampCrop, cropBox, drawBox, MAX_ZOOM, rotated, startCrop, toPhoto, type Crop, type Rotation } from '../../lib/photo'
 import { Icon } from '../../ui/Icon'
-import { Dialog } from './shared'
+import { Dialog } from '../../ui/Dialog'
 
 /**
  * Foto zuschneiden: Rahmen im Format 4 : 5 verschieben (ziehen oder Pfeiltasten),

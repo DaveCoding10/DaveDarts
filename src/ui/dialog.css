@@ -1,0 +1,87 @@
+/* Fenster (Dialoge) – gemeinsam für alle Seiten */
+
+.dlg-back {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 6, 12, 0.72);
+}
+
+.dlg {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.dlg:focus {
+  outline: none;
+}
+
+.dlg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dlg-titles {
+  min-width: 0;
+}
+
+.dlg-title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--head);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 26px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  padding-right: 0.1em;
+}
+
+.dlg-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dlg-close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: 2px solid var(--edge);
+  color: var(--soft);
+}
+
+.dlg-close:hover {
+  border-color: var(--soft);
+}
+
+@media (max-width: 760px) {
+  .dlg-back {
+    align-items: flex-start;
+    padding: 10px;
+  }
+
+  .dlg {
+    max-height: calc(100dvh - 20px);
+  }
+}

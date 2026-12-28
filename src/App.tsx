@@ -5,6 +5,7 @@ import { MatchPage } from './screens/match/MatchPage'
 import { NewTournamentPage } from './screens/new/NewTournamentPage'
 import { PhotoStudio } from './screens/players/PhotoStudio'
 import { PlayersPage } from './screens/players/PlayersPage'
+import { StatsPage } from './screens/stats/StatsPage'
 import { LoginPage } from './screens/LoginPage'
 import { TournamentsPage } from './screens/TournamentsPage'
 import { TournamentPage } from './screens/tournament/TournamentPage'
@@ -28,10 +29,7 @@ export default function App() {
               element={<NewTournamentPage />}
             />
             <Route path="/turnier/:id/*" element={<TournamentPage />} />
-            <Route
-              path="/statistiken"
-              element={<ComingSoon title="Statistiken" text="Hier kommen die Statistiken über alle Turniere: Averages, Höchstwerte, Checkouts und Bestenlisten." />}
-            />
+            <Route path="/statistiken" element={<StatsPage />} />
             <Route path="/spieler" element={<PlayersPage />} />
             <Route path="*" element={<ComingSoon title="Nicht gefunden" text="Diese Seite gibt es nicht." />} />
           </Route>

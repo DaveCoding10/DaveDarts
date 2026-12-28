@@ -98,6 +98,8 @@ export interface Tournament {
   settings: TournamentSettings
   groups: Group[]
   plan: MatchPlan[]
+  /** Testturnier: zählt nicht für die Statistiken über alle Turniere */
+  noStats?: boolean
   createdAt: number
   updatedAt: number
 }

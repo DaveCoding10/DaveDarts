@@ -200,6 +200,10 @@
   font-size: 13px;
 }
 
+.wiz-test {
+  color: var(--gold);
+}
+
 .wiz-hint {
   display: flex;
   gap: 8px;

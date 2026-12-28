@@ -73,7 +73,7 @@ function Wizard({ tournaments }: { tournaments: Tournament[] }) {
     try {
       const players: Player[] = picked.map((p) => (twoPots ? { id: p.id, name: p.name, pot: draft.picks[p.id] } : { id: p.id, name: p.name }))
       const participants = participantsFromDraw(draft.drawn, players, draft.mode)
-      const t = createTournament({ name: draft.name, date: draft.date, mode: draft.mode, players, participants, settings })
+      const t = createTournament({ name: draft.name, date: draft.date, mode: draft.mode, players, participants, settings, noStats: draft.noStats })
       await store.saveTournament(t)
       clear()
       navigate(`/turnier/${t.id}`)

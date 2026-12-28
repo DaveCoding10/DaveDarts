@@ -120,6 +120,13 @@ const PATHS = {
     </>
   ),
   sort: <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v6M12 7.5h.01" />
+    </>
+  ),
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof PATHS

@@ -18,6 +18,8 @@ export interface Draft {
   settings: TournamentSettings
   /** gezogene Lose (Spieler-IDs) in Reihenfolge */
   drawn: ID[]
+  /** Testturnier: zählt nicht für die Statistiken (fehlt = zählt) */
+  noStats?: boolean
 }
 
 const KEY = 'davedarts:neues-turnier'

@@ -120,6 +120,8 @@ export interface NewTournament {
   /** Teilnehmer in ausgeloster Reihenfolge */
   participants: Participant[]
   settings: TournamentSettings
+  /** Testturnier: zählt nicht für die Statistiken über alle Turniere */
+  noStats?: boolean
 }
 
 export function createTournament(input: NewTournament, id = uid(), now = Date.now()): Tournament {
@@ -181,6 +183,7 @@ export function createTournament(input: NewTournament, id = uid(), now = Date.no
     settings,
     groups,
     plan,
+    ...(input.noStats ? { noStats: true } : {}),
     createdAt: now,
     updatedAt: now,
   }
