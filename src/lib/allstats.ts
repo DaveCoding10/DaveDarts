@@ -383,4 +383,4 @@ export function recordWhen(board: RecordBoard, i = 0): string {
 }
 
 /** Link zum Spielerprofil (nur für Spieler aus der Spielerliste, nicht für Teams) */
-export const profileLink = (key: string) => (key.startsWith('n:') || key.includes('+') ? null : `/spieler?profil=${encodeURIComponent(key)}`)
+export const profileLink = (key: string) => (key.startsWith('n:') || key.includes('+') ? null : `/spieler/${encodeURIComponent(key)}`)

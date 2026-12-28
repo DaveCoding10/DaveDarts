@@ -235,128 +235,197 @@
 
 .pl-wall {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   align-content: start;
-  gap: 8px;
+  gap: 18px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Spielerkarte K2: großes Foto mit Namen, darunter Ø · Turniere · Titel */
 .pcard {
   position: relative;
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  /* für die Höhe des Kamera-Knopfs (Foto ist 4:5) */
+  container-type: inline-size;
 }
 
-.pcard:hover,
-.pcard:focus-within {
+.pcard-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.pcard-link:hover {
   border-color: var(--edge);
 }
 
-.pcard-btn,
-.pcard-body,
-.pcard-photo {
-  display: flex;
-  min-width: 0;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.pcard-btn {
-  flex: 1;
-  flex-direction: column;
-}
-
-.pcard-btn:focus-visible,
-.pcard-body:focus-visible,
-.pcard-photo:focus-visible {
+.pcard-link:focus-visible {
   outline: 3px solid var(--gold);
-  outline-offset: -3px;
+  outline-offset: 2px;
 }
 
 .pcard-photo {
+  position: relative;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   background: var(--frame);
 }
 
+.pcard-photo .photo-img {
+  width: 100%;
+  height: 100%;
+}
+
 .pcard.is-missing .pcard-photo {
+  padding-bottom: 64px;
   background: var(--deep);
   border: 2px dashed var(--edge);
   color: var(--soft);
 }
 
-.pcard.is-missing a.pcard-photo:hover {
-  border-color: var(--gold);
-  color: var(--gold);
-}
-
 .pcard-missing {
   font-family: var(--head);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.pcard-body {
-  flex-direction: column;
-  gap: 1px;
-  padding: 6px 8px 7px;
+/* Name und Abzeichen unten im Foto */
+.pcard-over {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 48px 16px 14px;
+  background: linear-gradient(180deg, rgba(7, 10, 18, 0), rgba(7, 10, 18, 0.92) 70%);
 }
 
-.pcard-btn .pcard-body {
-  padding: 6px 8px 7px;
+.pcard.is-missing .pcard-over {
+  background: none;
 }
 
 .pcard-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--head);
   font-weight: 700;
-  font-size: 16px;
-  line-height: 1.15;
-  letter-spacing: 0.04em;
+  font-style: italic;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
   text-transform: uppercase;
+  color: #ffffff;
+  /* Platz für den schrägen letzten Buchstaben */
+  padding-right: 0.14em;
 }
 
-.pcard-line {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.pcard-badges {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+
+.pcard-badges .pl-pot,
+.pcard-badges .pl-title-badge {
+  min-width: 26px;
+  height: 26px;
+  font-size: 14px;
+}
+
+.pcard-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--deep);
+  border-top: 3px solid var(--line);
+}
+
+.pcard.is-champ .pcard-strip {
+  border-top-color: var(--gold);
+}
+
+.pcard-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 11px 16px 12px;
+}
+
+.pcard-cell-label {
   font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--muted);
 }
 
-.pcard-pot,
-.pcard-titles {
+.pcard-cell-value {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ohne Foto: großer Knopf mitten im Foto öffnet die Kamera */
+.pcard-cam {
   position: absolute;
-  top: 6px;
-  pointer-events: none;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Foto ohne die Namenszeile unten – der Name öffnet das Profil */
+  height: calc(125cqw - 76px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--soft);
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
 }
 
-.pcard-pot {
-  left: 6px;
+.pcard-cam .icon {
+  color: var(--gold);
 }
 
-.pcard-titles {
-  right: 6px;
+.pcard-cam:hover {
+  color: #ffffff;
+}
+
+
+.pcard:has(.pcard-cam:hover) .pcard-photo {
+  border-color: var(--gold);
+}
+
+.pcard-cam:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
 }
 
 .pcard-add button {
@@ -364,18 +433,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
   height: 100%;
-  min-height: 180px;
+  min-height: 300px;
   background: transparent;
   border: 2px dashed var(--edge);
   color: var(--soft);
   font-family: var(--head);
   font-weight: 600;
-  font-size: 14px;
+  font-size: 18px;
   letter-spacing: 0.08em;
-  line-height: 1.25;
   text-transform: uppercase;
 }
 
@@ -539,149 +607,6 @@
 
 .pd-twin strong {
   color: #ffffff;
-}
-
-.pd-win {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--hi);
-  border-left: 3px solid var(--gold);
-}
-
-.pd-win > .icon {
-  flex: none;
-  color: var(--gold);
-}
-
-.pd-win span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.pd-win strong {
-  font-family: var(--head);
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.pd-win small {
-  font-size: 12px;
-  color: var(--soft);
-}
-
-.pd-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.pd-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  padding: 7px 12px;
-  background: var(--deep);
-  border: 1px solid var(--line);
-}
-
-.pd-stat-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.pd-stat-value {
-  font-family: var(--head);
-  font-weight: 700;
-  font-size: 24px;
-  line-height: 1.15;
-  color: var(--gold);
-}
-
-.pd-stat-sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pd-hist {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.pd-hist ul {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pd-hist li {
-  display: grid;
-  grid-template-columns: 82px minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 38px;
-  padding: 4px 12px;
-  background: var(--deep);
-}
-
-.pd-hist-date {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pd-hist-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.pd-hist-name:hover {
-  color: var(--gold);
-}
-
-.pd-hist-mode {
-  font-size: 13px;
-  color: var(--soft);
-  white-space: nowrap;
-}
-
-.pd-hist-res {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  min-width: 96px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--soft);
-  white-space: nowrap;
-}
-
-.pd-hist-res.is-win {
-  color: var(--gold);
 }
 
 .pd-foot {
@@ -1612,10 +1537,6 @@
     flex: 1;
   }
 
-  .pl-wall {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  }
-
   .pl-legend-note {
     margin-left: 0;
   }
@@ -1632,10 +1553,6 @@
     margin: 0 auto;
   }
 
-  .pd-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   /* „Topf 1 · stärker“ darf umbrechen */
   .pd-main .seg {
     height: auto;
@@ -1647,15 +1564,6 @@
     line-height: 1.15;
     white-space: normal;
     text-align: center;
-  }
-
-  .pd-hist li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .pd-hist-date,
-  .pd-hist-mode {
-    display: none;
   }
 
   .ps {
@@ -1707,5 +1615,640 @@
 
   .ps-tip {
     display: none;
+  }
+}
+
+/* ==================================================================
+ * Spielerprofil (Profil 1 · Steckbrief)
+ * ================================================================== */
+
+.pf-page {
+  gap: 16px;
+  max-width: 1280px;
+  padding-bottom: 28px;
+}
+
+.pf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pf-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  color: var(--soft);
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.pf-back:hover {
+  color: #ffffff;
+}
+
+.pf-tools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pf-hidden {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--deep);
+  border-left: 4px solid var(--edge);
+  color: var(--soft);
+  font-size: 14px;
+}
+
+/* Kopf: Foto links, Name und Kennzahlen rechts */
+.pf-hero {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.pf-photo {
+  flex: none;
+  width: 300px;
+}
+
+.pf-photo .pl-photo.is-add {
+  width: 100%;
+}
+
+.pf-hero-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pf-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.pf-pot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.pf-pot .pl-pot {
+  min-width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+
+.pf-titles {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--gold);
+  background: var(--ink);
+  color: var(--gold);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.pf-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--head);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 76px;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.pf-sub {
+  margin: 0;
+  font-size: 15px;
+  color: var(--soft);
+}
+
+.pf-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pf-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.pf-kpis.is-loading {
+  min-height: 190px;
+}
+
+.pf-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px 16px 13px;
+  background: var(--deep);
+  box-shadow: inset 0 3px 0 var(--line);
+}
+
+.pf-kpi.is-lead {
+  box-shadow: inset 0 3px 0 var(--gold);
+}
+
+.pf-kpi-value {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 38px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-kpi.is-lead .pf-kpi-value {
+  color: var(--gold);
+}
+
+.pf-kpi-value small {
+  margin-left: 4px;
+  font-size: 18px;
+}
+
+.pf-kpi-sub {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--soft);
+}
+
+.pf-kpi-sub.is-first {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* Karten */
+.pf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.pf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.pf-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.pf-h2 {
+  margin: 0;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pf-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pf-empty {
+  margin: 0;
+  color: var(--soft);
+}
+
+/* Average-Verlauf */
+.pf-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 0 0 32px;
+}
+
+.pf-plot {
+  position: relative;
+  height: 180px;
+}
+
+.pf-tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+
+.pf-tick.is-base {
+  border-top-color: var(--edge);
+}
+
+.pf-tick > span {
+  position: absolute;
+  left: -32px;
+  top: -8px;
+  width: 26px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pf-bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pf-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  outline: none;
+  cursor: default;
+}
+
+.pf-bar {
+  position: relative;
+  width: 60%;
+  max-width: 56px;
+  background: var(--gold);
+  border-radius: 4px 4px 0 0;
+}
+
+.pf-col:hover .pf-bar,
+.pf-col:focus-visible .pf-bar {
+  background: #ffd75e;
+}
+
+.pf-col:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--edge);
+}
+
+.pf-bar-val {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pf-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 10px;
+  transform: translateX(-50%);
+  background: var(--hi);
+  border: 1px solid var(--edge);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.pf-col:first-child .pf-tip {
+  left: 0;
+  transform: none;
+}
+
+.pf-col:last-child .pf-tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.pf-col:hover .pf-tip,
+.pf-col:focus-visible .pf-tip {
+  opacity: 1;
+}
+
+.pf-xlabels {
+  display: grid;
+  gap: 2px;
+}
+
+.pf-xlabels span {
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pf-xcap {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Bilanz */
+.pf-bilanz {
+  gap: 14px;
+}
+
+.pf-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pf-big {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pf-big-value {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pf-meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.pf-meter-head strong {
+  color: #ffffff;
+}
+
+.pf-meter-track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  background: var(--raised);
+  border-radius: 4px;
+}
+
+.pf-meter-track > span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 4px;
+}
+
+.pf-line {
+  margin: 0;
+  font-size: 14px;
+  color: var(--soft);
+}
+
+.pf-line strong {
+  color: #ffffff;
+}
+
+/* Alle Turniere */
+.pf-table-wrap {
+  overflow-x: auto;
+}
+
+.pf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.pf-table thead th {
+  padding: 0 10px 6px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pf-table td,
+.pf-table tbody th {
+  height: 44px;
+  padding: 0 10px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.pf-table tbody th {
+  font-weight: 600;
+}
+
+.pf-table tbody th a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.pf-table tbody th a:hover {
+  color: var(--gold);
+}
+
+.pf-table .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-table td.is-strong {
+  font-weight: 600;
+}
+
+.pf-date {
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.pf-col-team {
+  color: var(--soft);
+}
+
+.pf-test {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.pf-res {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  background: var(--raised);
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pf-res.is-win {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+@media (max-width: 1100px) {
+  .pf-photo {
+    width: 240px;
+  }
+
+  .pf-name {
+    font-size: 60px;
+  }
+
+  .pf-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .pl-wall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .pcard-name {
+    font-size: 24px;
+  }
+
+  .pcard-over {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 36px 10px 10px;
+  }
+
+  .pcard-badges {
+    order: -1;
+    padding: 0;
+  }
+
+  .pcard-cell {
+    padding: 8px 8px 9px;
+  }
+
+  .pcard-cell-label {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .pcard-cell-value {
+    font-size: 20px;
+  }
+
+  /* Titel stehen als Pokal im Foto – auf dem Handy reichen Ø und Turniere */
+  .pcard-cell:nth-child(3) {
+    display: none;
+  }
+
+  .pcard-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pcard.is-missing .pcard-photo {
+    padding-bottom: 70px;
+  }
+
+  .pcard-cam {
+    height: calc(125cqw - 84px);
+    font-size: 13px;
+  }
+
+  .pcard-add button {
+    min-height: 220px;
+  }
+
+  .pf-hero {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pf-photo {
+    width: min(220px, 60%);
+  }
+
+  .pf-name {
+    font-size: 46px;
+  }
+
+  .pf-kpi-value {
+    font-size: 30px;
+  }
+
+  .pf-col-team,
+  .pf-col-games {
+    display: none;
+  }
+
+  .pf-test {
+    display: block;
+    margin-left: 0;
   }
 }

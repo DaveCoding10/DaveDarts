@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { average } from '../../domain/stats'
 import { nameKey } from '../../domain/tournament'
-import { cardLine, playerSummaries, type PlayerSummary, type RosterEntry } from '../../lib/players'
+import { fmt2 } from '../../lib/format'
+import { playerSummaries, type PlayerSummary, type RosterEntry } from '../../lib/players'
 import { useAllTournamentViews, useAuth } from '../../store/StoreContext'
 import { Icon } from '../../ui/Icon'
 import { PhotoImg } from '../../ui/photos'
@@ -13,7 +14,6 @@ import './players.css'
 
 type Filter = 'all' | 'missing' | 'pot1' | 'pot2' | 'hidden'
 type Sort = 'name' | 'tournaments' | 'avg'
-type Open = { kind: 'profile'; id: string } | { kind: 'new' } | null
 
 const SORTS: { value: Sort; label: string }[] = [
   { value: 'name', label: 'Name' },
@@ -28,16 +28,15 @@ export function PlayersPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('name')
   const [query, setQuery] = useState('')
-  // ?profil=<id> öffnet ein Profil direkt (z. B. aus der Ewigen Tabelle)
-  const [params, setParams] = useSearchParams()
-  const [open, setOpenState] = useState<Open>(() => (params.get('profil') ? { kind: 'profile', id: params.get('profil')! } : null))
-  const setOpen = (o: Open) => {
-    setOpenState(o)
-    if (!o && params.has('profil')) setParams({}, { replace: true })
-  }
+  // alte Links ?profil=<id> führen zum Profil
+  const [params] = useSearchParams()
+  const [adding, setAdding] = useState(false)
+  const navigate = useNavigate()
 
   const summaries = useMemo(() => (roster && views ? playerSummaries(views, roster) : undefined), [roster, views])
 
+  const legacy = params.get('profil')
+  if (legacy) return <Navigate to={`/spieler/${encodeURIComponent(legacy)}`} replace />
   if (!roster) return <div className="page-loading">Lade Spieler …</div>
 
   const active = roster.filter((e) => !e.hidden)
@@ -47,11 +46,8 @@ export function PlayersPage() {
   const count = (f: Filter) => roster.filter((e) => matches(e, f)).length
 
   const q = nameKey(query)
-  const list = roster
-    .filter((e) => matches(e, filter) && (!q || nameKey(e.name).includes(q)))
-    .sort((a, b) => compare(a, b, sort, summaries))
+  const list = roster.filter((e) => matches(e, filter) && (!q || nameKey(e.name).includes(q))).sort((a, b) => compare(a, b, sort, summaries))
 
-  const entry = open?.kind === 'profile' ? roster.find((e) => e.id === open.id) : undefined
   const problem = rosterProblem(error)
 
   return (
@@ -74,7 +70,7 @@ export function PlayersPage() {
                 <Icon name="cam" size={18} />
                 Fotos aufnehmen
               </Link>
-              <button type="button" className="btn btn-primary btn-medium" onClick={() => setOpen({ kind: 'new' })}>
+              <button type="button" className="btn btn-primary btn-medium" onClick={() => setAdding(true)}>
                 <Icon name="plus" size={20} strokeWidth={2.5} />
                 Neuer Spieler
               </button>
@@ -115,15 +111,13 @@ export function PlayersPage() {
       {list.length > 0 ? (
         <ul className="pl-wall">
           {list.map((e) => (
-            <Card key={e.id} e={e} s={summaries?.[e.id]} loading={!summaries} canEdit={canEdit} onOpen={() => setOpen({ kind: 'profile', id: e.id })} />
+            <Card key={e.id} e={e} s={summaries?.[e.id]} loading={!summaries} canEdit={canEdit} />
           ))}
           {canEdit && filter === 'all' && !q && (
             <li className="pcard-add">
-              <button type="button" onClick={() => setOpen({ kind: 'new' })}>
-                <Icon name="plus" size={30} strokeWidth={2.5} />
-                Neuer
-                <br />
-                Spieler
+              <button type="button" onClick={() => setAdding(true)}>
+                <Icon name="plus" size={40} strokeWidth={2.5} />
+                Neuer Spieler
               </button>
             </li>
           )}
@@ -134,7 +128,7 @@ export function PlayersPage() {
             <>
               <p>Noch keine Spieler. Leg sie hier an – oder sie kommen automatisch dazu, sobald sie in einem Turnier mitspielen.</p>
               {canEdit && (
-                <button type="button" className="btn btn-primary" onClick={() => setOpen({ kind: 'new' })}>
+                <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
                   <Icon name="plus" size={20} strokeWidth={2.5} />
                   Neuer Spieler
                 </button>
@@ -169,17 +163,7 @@ export function PlayersPage() {
         </span>
       </footer>
 
-      {open && (
-        <PlayerDialog
-          key={open.kind === 'profile' ? open.id : 'new'}
-          entry={entry}
-          summary={entry ? summaries?.[entry.id] : undefined}
-          roster={roster}
-          canEdit={canEdit}
-          onClose={() => setOpen(null)}
-          onOpen={(id) => setOpen({ kind: 'profile', id })}
-        />
-      )}
+      {adding && <PlayerDialog roster={roster} canEdit={canEdit} onClose={() => setAdding(false)} onOpen={(id) => navigate(`/spieler/${encodeURIComponent(id)}`)} />}
     </main>
   )
 }
@@ -211,54 +195,56 @@ function Chip({ on, onClick, label, n }: { on: boolean; onClick: () => void; lab
   )
 }
 
-function Card({ e, s, loading, canEdit, onOpen }: { e: RosterEntry; s?: PlayerSummary; loading: boolean; canEdit: boolean; onOpen: () => void }) {
-  const line = loading ? '\u00a0' : cardLine(s)
-  const badges = (
-    <>
-      <span className="pcard-pot">
-        <PotBadge pot={e.pot} />
-      </span>
-      <span className="pcard-titles">
-        <TitleBadge n={s?.titles ?? 0} />
-      </span>
-    </>
-  )
-  const body = (
-    <>
-      <span className="pcard-name">{e.name}</span>
-      <span className="pcard-line">{line}</span>
-    </>
-  )
-  // Ohne Foto: Foto antippen öffnet direkt die Kamera (Fotostudio), der Name das Profil
-  if (!e.photo && canEdit && !e.hidden)
-    return (
-      <li className="pcard is-missing">
-        <Link to={`/spieler/fotos?id=${encodeURIComponent(e.id)}`} className="pcard-photo" aria-label={`Foto von ${e.name} aufnehmen`}>
-          <Icon name="cam" size={28} strokeWidth={1.8} />
-          <span className="pcard-missing">Foto fehlt</span>
-        </Link>
-        {badges}
-        <button type="button" className="pcard-body" onClick={onOpen} aria-label={`Profil von ${e.name}`}>
-          {body}
-        </button>
-      </li>
-    )
+/** Spielerkarte (Entwurf K2): großes Foto mit Namen, darunter Ø, Turniere und Titel. Tippen öffnet das Profil. */
+function Card({ e, s, loading, canEdit }: { e: RosterEntry; s?: PlayerSummary; loading: boolean; canEdit: boolean }) {
+  const titles = s?.titles ?? 0
+  const v = (x: string) => (loading ? '…' : x)
+  const avg = s && s.line.darts ? fmt2(average(s.line)) : '–'
+  const camera = !e.photo && canEdit && !e.hidden
   return (
-    <li className={e.photo ? 'pcard' : 'pcard is-missing'}>
-      <button type="button" className="pcard-btn" onClick={onOpen} aria-label={`Profil von ${e.name}`}>
+    <li className={`pcard${e.photo ? '' : ' is-missing'}${titles ? ' is-champ' : ''}`}>
+      <Link to={`/spieler/${encodeURIComponent(e.id)}`} className="pcard-link" aria-label={`Profil von ${e.name}`}>
         <span className="pcard-photo">
           {e.photo ? (
             <PhotoImg src={e.photo} />
           ) : (
-            <>
-              <Icon name="cam" size={28} strokeWidth={1.8} />
-              <span className="pcard-missing">Foto fehlt</span>
-            </>
+            !camera && (
+              <>
+                <Icon name="cam" size={34} strokeWidth={1.6} />
+                <span className="pcard-missing">Foto fehlt</span>
+              </>
+            )
           )}
+          <span className="pcard-over">
+            <span className="pcard-name">{e.name}</span>
+            <span className="pcard-badges">
+              <PotBadge pot={e.pot} />
+              <TitleBadge n={titles} />
+            </span>
+          </span>
         </span>
-        <span className="pcard-body">{body}</span>
-      </button>
-      {badges}
+        <span className="pcard-strip">
+          <Cell label="Ø" value={v(avg)} />
+          <Cell label={s?.tournaments === 1 ? 'Turnier' : 'Turniere'} value={v(String(s?.tournaments ?? 0))} />
+          <Cell label={titles === 1 ? 'Titel' : 'Titel'} value={v(titles ? String(titles) : '–')} />
+        </span>
+      </Link>
+      {/* Ohne Foto: direkt die Kamera (Fotostudio) öffnen */}
+      {camera && (
+        <Link to={`/spieler/fotos?id=${encodeURIComponent(e.id)}`} className="pcard-cam" aria-label={`Foto von ${e.name} aufnehmen`}>
+          <Icon name="cam" size={34} strokeWidth={1.6} />
+          Foto aufnehmen
+        </Link>
+      )}
     </li>
+  )
+}
+
+function Cell({ label, value }: { label: string; value: string }) {
+  return (
+    <span className="pcard-cell">
+      <span className="pcard-cell-label">{label}</span>
+      <span className="pcard-cell-value">{value}</span>
+    </span>
   )
 }

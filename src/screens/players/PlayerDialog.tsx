@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { average, doubleRate } from '../../domain/stats'
 import { uid } from '../../domain/tournament'
 import type { RosterPlayer } from '../../domain/types'
-import { dateDe, fmt2, pct } from '../../lib/format'
 import { loadWorkImage } from '../../lib/photo'
 import { cleanName, findByName, toSaved, type PlayerSummary, type RosterEntry } from '../../lib/players'
 import { useStore } from '../../store/StoreContext'
@@ -30,6 +27,7 @@ export function PlayerDialog({
   roster,
   canEdit,
   onClose,
+  onRemoved,
   onOpen,
 }: {
   entry?: RosterEntry
@@ -37,6 +35,8 @@ export function PlayerDialog({
   roster: RosterEntry[]
   canEdit: boolean
   onClose: () => void
+  /** nach „Aus der Liste nehmen“ bzw. „Löschen“ (sonst onClose) */
+  onRemoved?: () => void
   /** zu einem anderen Profil wechseln (bei doppeltem Namen) */
   onOpen: (id: string) => void
 }) {
@@ -96,7 +96,7 @@ export function PlayerDialog({
     try {
       if (entry.saved && !summary?.tournaments) await store.deletePlayer(entry.id)
       else await store.savePlayer(toSaved(entry, { hidden: true }))
-      onClose()
+      ;(onRemoved ?? onClose)()
     } catch (e) {
       setError(errorText(e))
       setBusy(false)
@@ -119,8 +119,6 @@ export function PlayerDialog({
     : s?.tournaments
       ? `Dabei seit ${since?.name ?? ''} · ${s.tournaments} ${s.tournaments === 1 ? 'Turnier' : 'Turniere'}`
       : 'Noch in keinem Turnier'
-  const wins = s?.history.filter((h) => h.win) ?? []
-  const l = s?.line
 
   return (
     <>
@@ -165,7 +163,7 @@ export function PlayerDialog({
           <div className="pd-main">
             {canEdit ? (
               <label className="field">
-                <span className="label">Name – so steht er überall</span>
+                <span className="label">Name – erscheint so überall</span>
                 <input className="input pd-name" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="Vorname" autoComplete="off" />
               </label>
             ) : null}
@@ -191,16 +189,6 @@ export function PlayerDialog({
               </div>
             )}
 
-            {!isNew && wins.length > 0 && (
-              <div className="pd-win">
-                <Icon name="trophy" size={26} />
-                <span>
-                  <strong>{wins.length === 1 ? `Turniersieg · ${wins[0].name}` : `${wins.length} Turniersiege`}</strong>
-                  <small>{wins.map((w) => w.name).join(' · ')}</small>
-                </span>
-              </div>
-            )}
-
             {canEdit ? (
               <div className="field">
                 <span className="field-label-row">
@@ -211,39 +199,6 @@ export function PlayerDialog({
               </div>
             ) : (
               pot > 0 && <p className="field-note">Lostopf {pot}</p>
-            )}
-
-            {!isNew && l && s.tournaments > 0 && (
-              <div className="pd-stats">
-                <Stat label="Ø gesamt" value={l.darts ? fmt2(average(l)) : '–'} sub={`${l.matches} ${l.matches === 1 ? 'Spiel' : 'Spiele'}`} />
-                <Stat label="Höchstes Finish" value={l.highFinish ? String(l.highFinish) : '–'} />
-                <Stat label="180er" value={String(l.t180)} />
-                <Stat label="Doppelquote" value={l.doubleDarts ? pct(doubleRate(l)) : '–'} sub={l.doubleDarts ? `${l.checkouts} von ${l.doubleDarts}` : undefined} />
-                <Stat label="Kürzestes Leg" value={l.bestLeg ? String(l.bestLeg) : '–'} sub={l.bestLeg ? 'Darts' : undefined} />
-                <Stat label="Siege" value={`${l.won}:${l.lost}`} sub="Spiele gewonnen : verloren" />
-              </div>
-            )}
-
-            {!isNew && s && s.history.length > 0 && (
-              <div className="pd-hist">
-                <h3 className="pl-h3">Turniere</h3>
-                <ul>
-                  {s.history.slice(0, 5).map((h) => (
-                    <li key={h.tid}>
-                      <span className="pd-hist-date">{dateDe(h.date)}</span>
-                      <Link to={`/turnier/${h.tid}`} className="pd-hist-name">
-                        {h.name}
-                        {h.running && <span className="pl-live">Live</span>}
-                      </Link>
-                      <span className="pd-hist-mode">{h.team ? `Zweier${h.partner ? ` · mit ${h.partner}` : ''}` : 'Einzel'}</span>
-                      <span className={h.win ? 'pd-hist-res is-win' : 'pd-hist-res'}>
-                        {h.win && <Icon name="trophy" size={15} />}
-                        {h.result}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             )}
 
             {error && (
@@ -299,15 +254,5 @@ export function PlayerDialog({
         />
       )}
     </>
-  )
-}
-
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="pd-stat">
-      <span className="pd-stat-label">{label}</span>
-      <span className="pd-stat-value">{value}</span>
-      {sub && <span className="pd-stat-sub">{sub}</span>}
-    </div>
   )
 }

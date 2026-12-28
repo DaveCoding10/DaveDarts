@@ -110,6 +110,10 @@ export interface HistoryItem {
   result: string
   win: boolean
   running: boolean
+  /** Statistik in diesem Turnier */
+  line: StatLine
+  /** Testturnier: zählt nicht für die Statistiken */
+  test: boolean
 }
 
 export interface PlayerSummary {
@@ -145,7 +149,8 @@ export function playerSummaries(views: TournamentView[], roster: RosterEntry[]):
       const sum = out[rid]
       const part = t.participants.find((x) => x.playerIds.includes(p.id))
       sum.tournaments++
-      if (lines[p.id]) mergeLines(sum.line, lines[p.id])
+      // Testturniere stehen in der Liste, zählen aber nicht für die Werte
+      if (lines[p.id] && !t.noStats) mergeLines(sum.line, lines[p.id])
       const result = part ? resultOf(tv, part.id) : 'dabei'
       const win = tv.finished && !!part && tv.champion === part.id
       if (win) sum.titles++
@@ -158,6 +163,8 @@ export function playerSummaries(views: TournamentView[], roster: RosterEntry[]):
         result,
         win,
         running: !tv.finished && tv.done > 0,
+        line: lines[p.id] ?? emptyLine(p.id, p.name),
+        test: !!t.noStats,
       })
     }
   }
