@@ -1,11 +1,11 @@
 # Baut die App und veröffentlicht sie auf GitHub Pages.
 name: Deploy
 
-# Vorerst nur von Hand starten (Actions → Deploy → Run workflow).
-# Sobald GitHub Pages eingerichtet ist, wieder bei jedem Push auf main:
-#   push:
-#     branches: [main]
+# Bei jedem Push auf main – und von Hand (Actions → Deploy → Run workflow).
+# Einmalig nötig: Settings → Pages → Source: „GitHub Actions“.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -28,10 +28,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Die Firebase-Konfiguration steht in src/firebase-config.ts (sie ist nicht geheim)
       - run: npm run build
-        env:
-          # optional: Firebase-Konfiguration als Repository-Variable (Settings → Secrets and variables → Actions → Variables)
-          VITE_FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
