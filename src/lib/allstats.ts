@@ -43,6 +43,8 @@ export interface RecordBoard {
   title: string
   /** Regel als Satz, z. B. „Zählt ab 20 Darts aufs Doppel.“ */
   rule?: string
+  /** Kürzestes Leg: Startwert der verglichenen Legs (z. B. 501) */
+  start?: number
   /** bester Wert zuerst */
   entries: RecordEntry[]
 }
@@ -236,7 +238,8 @@ export function buildAllStats(views: TournamentView[], roster: RosterEntry[], by
           addMatch(row(who).line, view, s, pid, true)
           const one = emptyLine(who.key, who.name)
           addMatch(one, view, s, pid, true)
-          if (one.darts >= MIN_AVG_DARTS) matchAvgs.push({ who, value: average(one), moment: moment(s), seq })
+          // Nur beendete Spiele: ein laufendes Spiel schwankt noch
+          if (view.finished && one.darts >= MIN_AVG_DARTS) matchAvgs.push({ who, value: average(one), moment: moment(s), seq })
           if (view.finished) {
             let st = streaks.get(who.key)
             if (!st) streaks.set(who.key, (st = { who, results: [] }))
@@ -306,6 +309,7 @@ export function buildAllStats(views: TournamentView[], roster: RosterEntry[], by
       kind: 'leg',
       title: 'Kürzestes Leg',
       rule: mainStart ? `Nur Legs mit Start bei ${mainStart}.` : undefined,
+      start: mainStart,
       entries: best(
         legs.filter((l) => l.start === mainStart).map((l) => l.e),
         true,

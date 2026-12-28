@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { BoardSlot } from '../../domain/boards'
 import { participantMap, tournamentStats, type ResolvedMatch, type TournamentView } from '../../domain/tournament'
@@ -8,12 +8,14 @@ import { inKoPhase, koBlocks, lastOnBoard, newEvents, resultLine, snapshot, type
 import { finishLabels, sideAverage } from '../../lib/matchInput'
 import { liveMatch, pairName, sideInfo, summarize, upNext, type SideInfo } from '../../lib/overview'
 import { recordTiles } from '../../lib/records'
+import { buildRoster } from '../../lib/players'
 import { matchResult, matchTag, qualifiers, slotName } from '../../lib/schedule'
+import { buildTvStats, hasStarted, newRecords, recordMarks, titleNote, type RecordMarks, type RecordShow, type TvStats } from '../../lib/tv'
 import { useWakeLock } from '../../lib/wakeLock'
-import { useTournamentView } from '../../store/StoreContext'
+import { useAllTournamentViews, usePlayers, useTournaments, useTournamentView } from '../../store/StoreContext'
 import { Icon } from '../../ui/Icon'
-import { usePhotoOf } from '../../ui/photoContext'
-import { PhotoImg } from '../../ui/photos'
+import { LiveAvatars, LivePhoto } from './parts'
+import { PreStart, RECORD_SHOW_MS, RecordCard, SidePages, WinnerSide } from './TvSide'
 import './live.css'
 
 /**
@@ -48,34 +50,49 @@ function layoutClass(boards: number): string {
   return 'lv-eight'
 }
 
+/** Bestwerte und Rekorde über alle Turniere (null, solange sie laden) */
+function useTvStats(tv: TournamentView): TvStats | null {
+  const views = useAllTournamentViews()
+  const tournaments = useTournaments()
+  const { players } = usePlayers()
+  const roster = useMemo(() => buildRoster(players ?? [], tournaments ?? []), [players, tournaments])
+  return useMemo(() => (views ? buildTvStats(views, roster, tv, todayIso()) : null), [views, roster, tv])
+}
+
 function LiveScreen({ tv }: { tv: TournamentView }) {
   const t = tv.t
   const o = summarize(tv, todayIso())
   const clock = useClock()
   const awake = useAwake()
-  const event = useLiveEvents(tv)
+  const stats = useTvStats(tv)
+  const event = useLiveEvents(tv, stats)
   const n = tv.boards.count
   const liveCount = tv.boards.slots.filter((s) => s.live).length
   const after = upNext(tv)
   const ko = inKoPhase(tv)
+  const pre = !tv.finished && !hasStarted(tv)
   const boardsText = n === 1 ? (liveCount ? 'Board live' : 'Board frei') : liveCount === n ? `${n} Boards live` : `${liveCount} von ${n} Boards live`
+  const groups = t.settings.format === 'groups' && t.groups.length > 1 ? ` in ${t.groups.length} Gruppen` : ''
+  const sub = pre ? [o.modeLabel, dateDe(t.date, true), o.sizeLabel + groups] : [o.modeLabel, dateDe(t.date, true), o.phase]
+  const info = pre
+    ? `${o.total} Spiele · ${n === 1 ? '1 Board' : `${n} Boards`}`
+    : `${o.done} von ${o.total} Spielen${tv.finished ? '' : ` · ${boardsText}`}`
+  const tables = ko ? <KoSide tv={tv} /> : <Tables tv={tv} />
 
   return (
-    <div className={`lv ${layoutClass(n)}${tv.finished ? ' is-done' : ''}${awake ? '' : ' is-idle'}`}>
+    <div className={`lv ${layoutClass(n)}${tv.finished ? ' is-done' : ''}${pre ? ' is-pre' : ''}${awake ? '' : ' is-idle'}`}>
       <header className="lv-head">
         <div className="lv-head-left">
-          <span className={liveCount ? 'lv-tag is-live' : 'lv-tag'}>{tv.finished ? 'Ende' : 'Live'}</span>
+          <span className={liveCount ? 'lv-tag is-live' : 'lv-tag'}>{tv.finished ? 'Ende' : pre ? 'Gleich' : 'Live'}</span>
           <div className="lv-titles">
             <h1 className="lv-title">{t.name}</h1>
-            <p className="lv-sub">{[o.modeLabel, dateDe(t.date, true), o.phase].join(' · ')}</p>
+            <p className="lv-sub">{sub.join(' · ')}</p>
           </div>
         </div>
         <div className="lv-head-right">
           <div className="lv-brand">
             <span className="lv-brand-name">DaveDarts</span>
-            <span>
-              {o.done} von {o.total} Spielen{tv.finished ? '' : ` · ${boardsText}`}
-            </span>
+            <span>{info}</span>
           </div>
           <span className="lv-clock" aria-label={`Uhrzeit ${clock}`}>
             {clock}
@@ -84,69 +101,35 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
       </header>
 
       <main className="lv-body">
-        {tv.finished ? (
-          <ChampionStage tv={tv} />
+        {pre ? (
+          <PreStart tv={tv} stats={stats} />
+        ) : tv.finished ? (
+          <>
+            <ChampionStage tv={tv} stats={stats} />
+            <aside className="lv-side">{stats && stats.counted && stats.before.tournaments > 0 ? <WinnerSide tv={tv} stats={stats} /> : <FinalSide tv={tv} />}</aside>
+          </>
         ) : (
-          <section className="lv-boards" aria-label="Boards">
-            {tv.boards.slots.map((slot) => (
-              <LiveBoard key={slot.board} tv={tv} slot={slot} after={after[slot.board]} />
-            ))}
-          </section>
+          <>
+            <section className="lv-boards" aria-label="Boards">
+              {tv.boards.slots.map((slot) => (
+                <LiveBoard key={slot.board} tv={tv} slot={slot} after={after[slot.board]} />
+              ))}
+            </section>
+            <aside className="lv-side">
+              <SidePages tv={tv} stats={stats} ko={ko} tables={tables} />
+            </aside>
+          </>
         )}
-        <aside className="lv-side">{tv.finished ? <FinalSide tv={tv} /> : ko ? <KoSide tv={tv} /> : <Tables tv={tv} />}</aside>
       </main>
 
       <Controls id={t.id} />
-      {event && <Banner key={event.id} event={event} />}
+      {event && (event.record ? <RecordCard key={event.id} rec={event.record} /> : <Banner key={event.id} event={event} />)}
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
 // Boards
-
-function LivePhoto({ name, active = false, badge = false }: { name: string; active?: boolean; badge?: boolean }) {
-  const src = usePhotoOf()(name)
-  return (
-    <div className={active ? 'lvp is-active' : 'lvp'}>
-      <div className={src ? 'lvp-frame has-photo' : 'lvp-frame'}>
-        {src ? (
-          <PhotoImg src={src} />
-        ) : (
-          <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-            <circle cx="50" cy="44" r="21" />
-            <path d="M10 120 C10 88 28 72 50 72 C72 72 90 88 90 120 Z" />
-          </svg>
-        )}
-        {badge && <span className="lvp-badge">Am Wurf</span>}
-      </div>
-      <span className="lvp-name">{name}</span>
-    </div>
-  )
-}
-
-function LiveAvatars({ players }: { players: string[] }) {
-  const photoOf = usePhotoOf()
-  return (
-    <span className="lv-avs" aria-hidden="true">
-      {players.map((p, i) => {
-        const src = photoOf(p)
-        return (
-          <span key={i} className="lv-av" title={p}>
-            {src ? (
-              <PhotoImg src={src} className="avatar-img" />
-            ) : (
-              <svg viewBox="0 0 100 100">
-                <circle cx="50" cy="40" r="19" />
-                <path d="M14 104 C14 74 30 64 50 64 C70 64 86 74 86 104 Z" />
-              </svg>
-            )}
-          </span>
-        )
-      })}
-    </span>
-  )
-}
 
 function LiveHalf({
   side,
@@ -383,14 +366,41 @@ function LiveTable({ tv, groupId, title }: { tv: TournamentView; groupId: ID; ti
   )
 }
 
+/** Zählt jede Größenänderung des Fensters */
+function useResizeCount(): number {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const on = () => setN((x) => x + 1)
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return n
+}
+
+const FITS = ['', ' is-compact', ' is-compact is-tight', ' is-cols']
+
 function Tables({ tv }: { tv: TournamentView }) {
   const groups = tv.t.groups
   const league = tv.t.settings.format === 'league'
   // Viele Gruppen: erst enger, dann zwei Spalten – damit alles auf den Bildschirm passt
   const lines = groups.reduce((n, g) => n + g.participantIds.length + 2, 0)
-  const fit = groups.length > 1 && lines > 26 ? ' is-cols' : lines > 20 ? ' is-compact' : ''
+  const base = groups.length > 1 && lines > 26 ? 3 : lines > 20 ? 1 : 0
+  const most = groups.length > 1 ? 3 : 2
+  // Reicht der Platz trotzdem nicht (z. B. neben der Seitenleiste), nachmessen und eine Stufe enger
+  const ref = useRef<HTMLDivElement>(null)
+  const key = `${lines}:${groups.length}:${useResizeCount()}`
+  const [more, setMore] = useState({ key: '', n: 0 })
+  const level = Math.min(most, base + (more.key === key ? more.n : 0))
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || level >= most) return
+    const box = el.parentElement
+    const over = el.scrollHeight > el.clientHeight + 1 || (!!box && box.scrollHeight > box.clientHeight + 1)
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (over) setMore({ key, n: level - base + 1 })
+  }, [tv, key, level, base, most])
   return (
-    <div className={`lv-tables${fit}`}>
+    <div ref={ref} className={`lv-tables${FITS[level]}`}>
       {groups.map((g) => (
         <LiveTable key={g.id} tv={tv} groupId={g.id} title={league ? 'Tabelle' : g.name} />
       ))}
@@ -459,8 +469,9 @@ function KoSide({ tv }: { tv: TournamentView }) {
 // ---------------------------------------------------------------------------
 // Turnierende
 
-function ChampionStage({ tv }: { tv: TournamentView }) {
+function ChampionStage({ tv, stats }: { tv: TournamentView; stats: TvStats | null }) {
   const champ = tv.champion ? sideInfo(tv.t, tv.champion) : null
+  const note = champ && stats ? titleNote(stats, champ.players.length ? champ.players : [champ.name]) : ''
   const final = tv.matches.filter((m) => m.plan.stage === 'ko').sort((a, b) => b.plan.round - a.plan.round)[0]
   const row = tv.champion ? (tv.standings.liga ?? []).find((r) => r.participantId === tv.champion) : undefined
   let sub = ''
@@ -470,7 +481,7 @@ function ChampionStage({ tv }: { tv: TournamentView }) {
     <section className="lv-champ" aria-label="Turniersieger">
       <p className="lv-champ-label">
         <Icon name="trophy" />
-        {champ ? 'Turniersieger' : 'Turnier beendet'}
+        {champ ? `Turniersieger ${tv.t.date.slice(0, 4)}` : 'Turnier beendet'}
       </p>
       {champ ? (
         <>
@@ -481,6 +492,12 @@ function ChampionStage({ tv }: { tv: TournamentView }) {
           </div>
           <h2 className="lv-champ-name">{champ.name}</h2>
           {sub && <p className="lv-champ-sub">{sub}</p>}
+          {note && (
+            <p className="lv-champ-note">
+              <Icon name="star" strokeWidth={2.2} />
+              {note}
+            </p>
+          )}
         </>
       ) : (
         <h2 className="lv-champ-name">Alle Spiele sind gespielt</h2>
@@ -547,10 +564,13 @@ function Banner({ event }: { event: LiveEvent }) {
   )
 }
 
-/** Zeigt neue 180er, hohe Finishes und Spielenden nacheinander an. */
-function useLiveEvents(tv: TournamentView): LiveEvent | null {
+type ShownEvent = LiveEvent & { record?: RecordShow }
+
+/** Zeigt neue 180er, hohe Finishes, Spielenden und neue Rekorde nacheinander an. */
+function useLiveEvents(tv: TournamentView, stats: TvStats | null): ShownEvent | null {
   const seen = useRef<Snapshot | null>(null)
-  const [queue, setQueue] = useState<LiveEvent[]>([])
+  const marks = useRef<RecordMarks | null>(null)
+  const [queue, setQueue] = useState<ShownEvent[]>([])
   useEffect(() => {
     const before = seen.current
     seen.current = snapshot(tv)
@@ -560,10 +580,30 @@ function useLiveEvents(tv: TournamentView): LiveEvent | null {
     // nach dem Rendern einreihen; höchstens fünf warten, ältere fallen weg
     setTimeout(() => setQueue((q) => [...q, ...events.filter((e) => !q.some((x) => x.id === e.id))].slice(-5)))
   }, [tv])
+  // Neue Rekorde aller Zeiten: an den Bestwerten vom letzten Stand gemessen
+  useEffect(() => {
+    if (!stats) return
+    const before = marks.current
+    marks.current = recordMarks(stats, tv)
+    if (!before) return
+    const recs = newRecords(before, stats, tv)
+    if (!recs.length) return
+    const shown: ShownEvent[] = recs.map((r) => ({ id: r.id, kind: 'finish', big: r.value, title: r.title, sub: r.who, record: r }))
+    setTimeout(() =>
+      setQueue((q) => {
+        // Das High Finish zum selben Wurf nicht noch einmal extra zeigen
+        const finish = recs.find((r) => r.kind === 'finish')
+        const rest = q.filter((e) => !(finish && !e.record && e.kind === 'finish' && e.big === finish.value) && !shown.some((x) => x.id === e.id))
+        return [...rest, ...shown].slice(-5)
+      }),
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stats])
   const current = queue[0] ?? null
   useEffect(() => {
     if (!current) return
-    const timer = setTimeout(() => setQueue((q) => q.slice(1)), current.kind === 'match' ? 7000 : 5000)
+    const ms = current.record ? RECORD_SHOW_MS : current.kind === 'match' ? 7000 : 5000
+    const timer = setTimeout(() => setQueue((q) => q.slice(1)), ms)
     return () => clearTimeout(timer)
   }, [current])
   return current
