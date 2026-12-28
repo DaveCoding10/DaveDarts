@@ -11,6 +11,10 @@ export interface LegView {
   starter: Side
   visits: Visit[]
   winner: Side | null
+  /** Leg endete am Darts-Limit (ohne Checkout): weniger Rest gewinnt */
+  limit?: boolean
+  /** … und bei gleichem Rest entschied der Bull-Wurf */
+  bull?: boolean
 }
 
 export interface MatchView {
@@ -30,6 +34,20 @@ export interface MatchView {
   legsToWin: number
   setsToWin: number
   withSets: boolean
+  /** Aufnahmen pro Seite und Leg (Darts-Limit / 3); 0 = ohne Limit */
+  maxVisits: number
+  /** Beide Seiten haben das Limit erreicht, der Rest ist gleich: Bull-Wurf eintragen */
+  needsBull: boolean
+}
+
+/** Aufnahmen einer Seite im Leg (ohne den Bull-Wurf) */
+export const visitsOf = (leg: LegView, side: Side) => leg.visits.filter((v) => v.s === side && !v.bull).length
+
+/** Verbleibende Aufnahmen pro Seite im laufenden Leg – null ohne Limit */
+export function visitsLeft(view: MatchView): [number, number] | null {
+  if (!view.maxVisits || !view.current) return null
+  const cur = view.current
+  return [Math.max(0, view.maxVisits - visitsOf(cur, 0)), Math.max(0, view.maxVisits - visitsOf(cur, 1))]
 }
 
 export const winsNeeded = (bestOf: number) => Math.floor(bestOf / 2) + 1
@@ -61,6 +79,8 @@ export function replay(settings: MatchSettings, startSide: Side | null, visits: 
     legsToWin,
     setsToWin,
     withSets: settings.bestOfSets > 1,
+    maxVisits: settings.maxDarts ? Math.floor(settings.maxDarts / 3) : 0,
+    needsBull: false,
   }
   if (startSide === null) return view
 
@@ -76,34 +96,58 @@ export function replay(settings: MatchSettings, startSide: Side | null, visits: 
   })
   let cur: LegView | null = newLeg()
   const legRem: [number, number] = [settings.startScore, settings.startScore]
+  const counts: [number, number] = [0, 0]
+  let awaitingBull = false
+
+  const endLeg = (leg: LegView, side: Side) => {
+    legRem[0] = legRem[1] = settings.startScore
+    counts[0] = counts[1] = 0
+    awaitingBull = false
+    leg.winner = side
+    view.legs.push(leg)
+    view.legsWonInSet[side]++
+    view.legsWonTotal[side]++
+    if (view.legsWonInSet[side] >= legsToWin) {
+      view.setsWon[side]++
+      if (view.setsWon[side] >= setsToWin) {
+        view.winner = side
+      } else {
+        set++
+        legInSet = 0
+        view.legsWonInSet = [0, 0]
+      }
+    } else {
+      legInSet++
+    }
+    cur = view.winner === null ? newLeg() : null
+  }
 
   for (const raw of visits) {
     if (!cur) break
+    const leg: LegView = cur
+    // Bull-Wurf nach dem Limit: zählt nur, wenn er gerade fällig ist
+    if (raw.bull) {
+      if (!awaitingBull) continue
+      leg.visits.push(raw)
+      leg.bull = true
+      endLeg(leg, raw.s)
+      continue
+    }
+    if (awaitingBull) continue
     // Unmögliche Aufnahmen (z. B. 30 bei 24 Rest) zählen als überworfen
     let v = raw
     const left = legRem[v.s] - v.pts
     if (!v.c && v.pts > 0 && (left <= 0 || (left === 1 && settings.outMode !== 'straight'))) v = { ...v, pts: 0, b: true }
     legRem[v.s] -= v.pts
-    cur.visits.push(v)
+    counts[v.s]++
+    leg.visits.push(v)
     if (v.c) {
-      legRem[0] = legRem[1] = settings.startScore
-      cur.winner = v.s
-      view.legs.push(cur)
-      view.legsWonInSet[v.s]++
-      view.legsWonTotal[v.s]++
-      if (view.legsWonInSet[v.s] >= legsToWin) {
-        view.setsWon[v.s]++
-        if (view.setsWon[v.s] >= setsToWin) {
-          view.winner = v.s
-        } else {
-          set++
-          legInSet = 0
-          view.legsWonInSet = [0, 0]
-        }
-      } else {
-        legInSet++
-      }
-      cur = view.winner === null ? newLeg() : null
+      endLeg(leg, v.s)
+    } else if (view.maxVisits && counts[0] >= view.maxVisits && counts[1] >= view.maxVisits) {
+      // Darts-Limit: beide Seiten haben ihre Aufnahmen geworfen – weniger Rest gewinnt
+      leg.limit = true
+      if (legRem[0] !== legRem[1]) endLeg(leg, legRem[0] < legRem[1] ? 0 : 1)
+      else awaitingBull = true
     }
   }
 
@@ -118,6 +162,10 @@ export function replay(settings: MatchSettings, startSide: Side | null, visits: 
     }
     view.remaining = rem
     view.opened = opened
+    if (awaitingBull) {
+      view.needsBull = true
+      return view
+    }
     const last = cur.visits[cur.visits.length - 1]
     const turn: Side = last ? ((1 - last.s) as Side) : cur.starter
     view.turn = turn

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { koQualify } from '../../domain/tournament'
 import type { ID, Player, TournamentMode, TournamentSettings } from '../../domain/types'
 import { todayIso } from '../../lib/format'
 
@@ -39,10 +40,11 @@ export function suggestName(iso: string): string {
 export function defaultSettings(): TournamentSettings {
   return {
     format: 'groups',
-    match: { startScore: 501, inMode: 'straight', outMode: 'double', bestOfLegs: 3, bestOfSets: 1 },
+    match: { startScore: 501, inMode: 'straight', outMode: 'double', bestOfLegs: 3, bestOfSets: 1, maxDarts: 60 },
     thirdPlace: false,
     groupCount: 2,
     qualifiersPerGroup: 2,
+    koSize: 4,
     startRule: 'bull',
     inputMode: 'visit',
     boards: 2,
@@ -59,7 +61,10 @@ function load(): Draft {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const d = JSON.parse(raw) as Draft
-      if (d && d.v === 1 && d.settings && d.picks) return { ...defaultDraft(), ...d, settings: { ...defaultSettings(), ...d.settings } }
+      if (d && d.v === 1 && d.settings && d.picks) {
+        const base = defaultSettings()
+        return { ...defaultDraft(), ...d, settings: { ...base, ...d.settings, match: { ...base.match, ...d.settings.match } } }
+      }
     }
   } catch {
     // kaputter Entwurf: neu anfangen
@@ -101,11 +106,28 @@ export function useDraft(): [Draft, (patch: Partial<Draft>) => void, () => void]
   return [draft, update, clear]
 }
 
-/** Passt Gruppen und Weiterkommende an die Zahl der Teilnehmer an. */
+/** Gruppengrößen, wenn units Teilnehmer reihum auf groupCount Gruppen verteilt werden */
+export function groupSizes(units: number, groupCount: number): number[] {
+  const g = Math.max(1, groupCount)
+  return Array.from({ length: g }, (_, i) => Math.floor(units / g) + (i < units % g ? 1 : 0))
+}
+
+/** Mögliche K.-o.-Runden nach der Gruppenphase (16 = Achtelfinale, 8 = Viertelfinale, 4 = Halbfinale), größte zuerst */
+export function koOptions(units: number, groupCount: number): number[] {
+  const sizes = groupSizes(units, groupCount)
+  const fits = (size: number) => koQualify({ ...defaultSettings(), koSize: size }, sizes).size === size
+  const big = [16, 8, 4].filter(fits)
+  return big.length ? big : [2].filter(fits)
+}
+
+/** Passt Gruppen und K.-o.-Runde an die Zahl der Teilnehmer an. */
 export function fitSettings(s: TournamentSettings, units: number): TournamentSettings {
   const maxGroups = Math.max(1, Math.floor(units / 2))
   const groupCount = Math.max(1, Math.min(s.groupCount, maxGroups))
   const minSize = Math.max(1, Math.floor(units / groupCount))
   const qualifiersPerGroup = Math.max(1, Math.min(s.qualifiersPerGroup, minSize))
-  return { ...s, groupCount, qualifiersPerGroup }
+  const options = koOptions(units, groupCount)
+  const wanted = s.koSize ?? 4
+  const koSize = options.includes(wanted) ? wanted : (options.find((o) => o < wanted) ?? options[options.length - 1] ?? 2)
+  return { ...s, groupCount, qualifiersPerGroup, koSize }
 }

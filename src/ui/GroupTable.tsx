@@ -1,7 +1,7 @@
 import { participantMap, type TournamentView } from '../domain/tournament'
 import type { ID } from '../domain/types'
 import { fmt2 } from '../lib/format'
-import { qualifiers } from '../lib/schedule'
+import { qualifyMark } from '../lib/schedule'
 import { Avatars } from './components'
 
 /** Hinweis neben dem Gruppennamen: live auf Board, als Nächstes oder abgeschlossen */
@@ -24,7 +24,7 @@ export function GroupTable({ tv, groupId, full = false, title = true }: { tv: To
   const parts = participantMap(tv.t)
   const names = Object.fromEntries(tv.t.players.map((p) => [p.id, p.name]))
   const inLive = new Set(tv.matches.filter((m) => m.status === 'live').flatMap((m) => [m.a, m.b]))
-  const q = qualifiers(tv)
+  const isQ = qualifyMark(tv)
   const note = groupNote(tv, groupId)
   const name = group?.name ?? 'Tabelle'
 
@@ -69,7 +69,7 @@ export function GroupTable({ tv, groupId, full = false, title = true }: { tv: To
             const p = parts[r.participantId]
             const diff = r.legsFor - r.legsAgainst
             return (
-              <tr key={r.participantId} className={i < q ? 'is-q' : undefined}>
+              <tr key={r.participantId} className={isQ(i, r.participantId) ? 'is-q' : undefined}>
                 <td className="c-rank">{i + 1}</td>
                 <th scope="row" className="c-name">
                   <span className="cell-team">

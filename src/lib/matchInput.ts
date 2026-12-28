@@ -110,6 +110,8 @@ export interface LegStory {
   finish: number
   /** Darts der Siegerseite in diesem Leg */
   darts: number
+  /** Am Darts-Limit entschieden (finish = 0): weniger Rest bzw. Bull-Wurf */
+  limit?: 'rest' | 'bull'
 }
 
 /** Wer welches Leg gewonnen hat */
@@ -118,13 +120,15 @@ export function legStories(view: MatchView): LegStory[] {
   for (const leg of view.legs) {
     if (leg.winner === null) continue
     const last = leg.visits[leg.visits.length - 1]
+    const lastOfWinner = [...leg.visits].reverse().find((v) => v.s === leg.winner && !v.bull) ?? last
     out.push({
       index: leg.index,
       set: view.withSets ? leg.set + 1 : null,
       winner: leg.winner,
-      player: last.p,
-      finish: last.pts,
+      player: leg.limit ? lastOfWinner.p : last.p,
+      finish: leg.limit ? 0 : last.pts,
       darts: leg.visits.filter((v) => v.s === leg.winner).reduce((n, v) => n + v.d, 0),
+      ...(leg.limit ? { limit: leg.bull ? ('bull' as const) : ('rest' as const) } : {}),
     })
   }
   return out

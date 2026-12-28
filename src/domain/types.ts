@@ -46,6 +46,12 @@ export interface MatchSettings {
   bestOfLegs: number
   /** Best of X Sätze. 1 = ohne Sätze. */
   bestOfSets: number
+  /**
+   * Höchstens so viele Darts pro Seite und Leg (immer ein Vielfaches von 3, also ganze Aufnahmen).
+   * Danach gewinnt die Seite mit weniger Rest, bei Gleichstand entscheidet ein Bull-Wurf.
+   * Fehlt oder 0 = ohne Limit.
+   */
+  maxDarts?: number
 }
 
 export interface TournamentSettings {
@@ -53,7 +59,13 @@ export interface TournamentSettings {
   match: MatchSettings
   thirdPlace: boolean
   groupCount: number
+  /** Weiter pro Gruppe – nur bei alten Turnieren ohne koSize */
   qualifiersPerGroup: number
+  /**
+   * Plätze in der K.-o.-Runde nach der Gruppenphase: 4 = ab Halbfinale, 8 = ab Viertelfinale,
+   * 16 = ab Achtelfinale. Wer weiterkommt, ergibt sich daraus (siehe koQualify).
+   */
+  koSize?: number
   startRule: StartRule
   inputMode: InputMode
   /** Anzahl Dartscheiben (Boards), auf denen gleichzeitig gespielt wird. Fehlt bei alten Turnieren = 1. */
@@ -66,6 +78,8 @@ export type Source =
   | { kind: 'winner'; matchId: ID }
   | { kind: 'loser'; matchId: ID }
   | { kind: 'group'; groupId: ID; rank: number }
+  /** der nth-beste aller Gruppen auf Platz rank (z. B. der zweitbeste Gruppendritte) */
+  | { kind: 'best'; rank: number; nth: number }
 
 export type Stage = 'group' | 'league' | 'ko' | 'third'
 
@@ -122,6 +136,11 @@ export interface Visit {
   b?: boolean
   /** Leg beendet (Checkout) */
   c?: boolean
+  /**
+   * Bull-Wurf nach dem Darts-Limit bei gleichem Rest: Seite s hat das Leg gewonnen.
+   * Keine echte Aufnahme (0 Darts, 0 Punkte).
+   */
+  bull?: boolean
   /** Einzeldarts, z. B. ["T20", "S5", "D16"] */
   ds?: string[]
 }

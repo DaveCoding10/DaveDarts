@@ -5,11 +5,12 @@ import { participantMap, tournamentStats, type ResolvedMatch, type TournamentVie
 import type { ID, Side } from '../../domain/types'
 import { dateDe, fmt2, todayIso } from '../../lib/format'
 import { inKoPhase, koBlocks, lastOnBoard, newEvents, resultLine, snapshot, type LiveEvent, type Snapshot } from '../../lib/live'
+import { visitsLeft } from '../../domain/match'
 import { finishLabels, sideAverage } from '../../lib/matchInput'
 import { liveMatch, pairName, sideInfo, summarize, upNext, type SideInfo } from '../../lib/overview'
 import { recordTiles } from '../../lib/records'
 import { buildRoster } from '../../lib/players'
-import { matchResult, matchTag, qualifiers, slotName } from '../../lib/schedule'
+import { matchResult, matchTag, qualifyMark, slotName } from '../../lib/schedule'
 import { buildTvStats, hasStarted, newRecords, recordMarks, titleNote, type RecordMarks, type RecordShow, type TvStats } from '../../lib/tv'
 import { useWakeLock } from '../../lib/wakeLock'
 import { useAllTournamentViews, usePlayers, useTournaments, useTournamentView } from '../../store/StoreContext'
@@ -222,6 +223,9 @@ function LiveBoard({ tv, slot, after }: { tv: TournamentView; slot: BoardSlot; a
     thrower = (info.thrower !== null ? s.players[info.thrower] : undefined) ?? s.name
   }
   const avg = v ? ([sideAverage(v, 0), sideAverage(v, 1)] as const) : null
+  // Darts-Limit: kurz vor Schluss die übrigen Aufnahmen zeigen, am Limit den Bull-Wurf
+  const left = v && live ? visitsLeft(v) : null
+  const limitNote = v?.needsBull ? 'Darts-Limit · Bull-Wurf entscheidet' : left && turn !== null && left[turn] <= 3 ? `noch ${left[turn]} ${left[turn] === 1 ? 'Aufnahme' : 'Aufnahmen'} bis zum Limit` : ''
 
   return (
     <section className={live ? 'lvb is-live' : 'lvb is-next'} aria-label={`Board ${slot.board}: ${live ? info.label : 'als Nächstes'}`}>
@@ -259,7 +263,11 @@ function LiveBoard({ tv, slot, after }: { tv: TournamentView; slot: BoardSlot; a
               <span className="lvb-muted"> : </span>
               <span className={turn === 1 ? 'is-on' : undefined}>{avg[1] ? fmt2(avg[1]) : '–'}</span>
             </span>
-            {route ? (
+            {limitNote ? (
+              <span className="lvb-route">
+                <span className="lvb-gold">{limitNote}</span>
+              </span>
+            ) : route ? (
               <span className="lvb-route">
                 <span className="lvb-muted">Checkout {thrower}</span> <span className="lvb-gold">{route.join(' · ')}</span>
               </span>
@@ -305,7 +313,7 @@ function LiveTable({ tv, groupId, title }: { tv: TournamentView; groupId: ID; ti
   const parts = participantMap(tv.t)
   const names = Object.fromEntries(tv.t.players.map((p) => [p.id, p.name]))
   const inLive = new Set(tv.matches.filter((m) => m.status === 'live').flatMap((m) => [m.a, m.b]))
-  const q = qualifiers(tv)
+  const isQ = qualifyMark(tv)
   const note = tableNote(tv, groupId)
   return (
     <section className="lvt" aria-label={title}>
@@ -339,7 +347,7 @@ function LiveTable({ tv, groupId, title }: { tv: TournamentView; groupId: ID; ti
           {rows.map((r, i) => {
             const p = parts[r.participantId]
             return (
-              <tr key={r.participantId} className={i < q ? 'is-q' : undefined}>
+              <tr key={r.participantId} className={isQ(i, r.participantId) ? 'is-q' : undefined}>
                 <td className="c-rank">{i + 1}</td>
                 <th scope="row" className="c-name">
                   <span className="lvt-team">

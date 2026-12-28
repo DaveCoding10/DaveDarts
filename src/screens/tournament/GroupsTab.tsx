@@ -1,10 +1,10 @@
 import type { TournamentView } from '../../domain/tournament'
-import { qualifiers } from '../../lib/schedule'
+import { qualifyText } from '../../lib/schedule'
 import { GroupTable } from '../../ui/GroupTable'
 
 export function GroupsTab({ tv }: { tv: TournamentView }) {
   const league = tv.t.settings.format === 'league'
-  const q = qualifiers(tv)
+  const rule = qualifyText(tv)
   return (
     <div className="groups">
       <div className="sched-head">
@@ -12,7 +12,7 @@ export function GroupsTab({ tv }: { tv: TournamentView }) {
         <p className="tab-note">
           {league
             ? 'Jeder gegen jeden. Sieg = 2 Punkte; bei Gleichstand zählen Leg-Differenz, gewonnene Legs und der Average.'
-            : `Die ersten ${q} jeder Gruppe (gold markiert) kommen in die K.O.-Runde. Sieg = 2 Punkte; bei Gleichstand zählen Leg-Differenz, gewonnene Legs und der Average.`}
+            : `Weiter in die K.-o.-Runde: ${rule} (gold markiert). Sieg = 2 Punkte; bei Gleichstand zählen Leg-Differenz, gewonnene Legs und der Average.${rule.includes('besten') || rule.includes('beste ') ? ' Die Besten über alle Gruppen werden je Spiel verglichen.' : ''}`}
         </p>
       </div>
       <div className={league ? 'groups-grid is-single' : 'groups-grid'}>

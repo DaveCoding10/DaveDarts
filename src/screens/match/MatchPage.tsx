@@ -93,7 +93,7 @@ function MatchScreen({ id, mid }: { id: string; mid: string }) {
 
   const view = localView ?? m.view
   const s = tv.t.settings.match
-  const rules = `${s.startScore}${s.inMode === 'double' ? ' · Double In' : ''} · ${OUT_LABEL[s.outMode]} · ${s.bestOfSets > 1 ? `Best of ${s.bestOfSets} Sätze` : `Best of ${s.bestOfLegs}`}`
+  const rules = `${s.startScore}${s.inMode === 'double' ? ' · Double In' : ''} · ${OUT_LABEL[s.outMode]} · ${s.bestOfSets > 1 ? `Best of ${s.bestOfSets} Sätze` : `Best of ${s.bestOfLegs}`}${s.maxDarts ? ` · max. ${s.maxDarts} Darts` : ''}`
   const leg = view.finished ? 'Endstand' : !view.current ? '' : view.withSets ? `Satz ${view.current.set + 1} · Leg ${view.current.legInSet + 1}` : `Leg ${view.current.index + 1}`
 
   const write = (next: Omit<MatchState, 'updatedAt'>) => {

@@ -4,7 +4,7 @@ import { canReopen, participantMap, type ResolvedMatch, type TournamentView } fr
 import type { ID, Participant, Side } from '../../domain/types'
 import { fmt1, pct } from '../../lib/format'
 import { legStories, matchTitle, sideStats, winnerGoesTo } from '../../lib/matchInput'
-import { qualifiers } from '../../lib/schedule'
+import { qualifyMark } from '../../lib/schedule'
 import { Photo } from '../../ui/BoardCard'
 import { Icon } from '../../ui/Icon'
 
@@ -42,7 +42,7 @@ export function EndScreen({
   const gid = m.plan.groupId
   const rows = gid ? (tv.standings[gid] ?? []) : []
   const pmap = participantMap(tv.t)
-  const q = qualifiers(tv)
+  const isQ = qualifyMark(tv)
   const plural = parts[w].playerIds.length > 1
 
   // [Bezeichnung, Wert links, Wert rechts, Zahl zum Vergleichen links/rechts]
@@ -97,7 +97,11 @@ export function EndScreen({
                 </small>
                 <strong>{parts[x.winner].name}</strong>
                 <span>
-                  {names[x.player] ?? parts[x.winner].name} checkt {x.finish} · {x.darts} Darts
+                  {x.limit === 'bull'
+                    ? `Darts-Limit · gleicher Rest, Bull-Wurf gewonnen`
+                    : x.limit
+                      ? `Darts-Limit · weniger Rest nach ${x.darts} Darts`
+                      : `${names[x.player] ?? parts[x.winner].name} checkt ${x.finish} · ${x.darts} Darts`}
                 </span>
               </li>
             ))}
@@ -176,7 +180,7 @@ export function EndScreen({
             <h3 className="msmall">{tv.t.groups.find((g) => g.id === gid)?.name ?? 'Tabelle'} nach diesem Spiel</h3>
             <ol>
               {rows.map((r, i) => (
-                <li key={r.participantId} className={[i < q ? 'is-q' : '', r.participantId === m.a || r.participantId === m.b ? 'is-here' : ''].join(' ').trim() || undefined}>
+                <li key={r.participantId} className={[isQ(i, r.participantId) ? 'is-q' : '', r.participantId === m.a || r.participantId === m.b ? 'is-here' : ''].join(' ').trim() || undefined}>
                   <span className="mend-rank">{i + 1}</span>
                   <span className="mend-team">{pmap[r.participantId]?.name ?? '?'}</span>
                   <span className="mend-legs-col">

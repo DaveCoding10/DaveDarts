@@ -1,4 +1,4 @@
-import { createTournament, makeTeams, nameKey, uid } from '../domain/tournament'
+import { createTournament, koQualify, makeTeams, nameKey, uid } from '../domain/tournament'
 import type { ID, Participant, Player, Tournament, TournamentMode, TournamentSettings } from '../domain/types'
 
 // ---------------------------------------------------------------------------
@@ -154,6 +154,6 @@ export function planSummary(count: number, settings: TournamentSettings): { matc
   const isBye = (s: (typeof t.plan)[number]['a']) => s.kind === 'entry' && s.participantId === null
   const real = t.plan.filter((m) => !isBye(m.a) && !isBye(m.b))
   const groupMatches = real.filter((m) => m.stage === 'group' || m.stage === 'league').length
-  const koTeams = settings.format === 'groups' ? t.groups.length * Math.max(1, Math.min(settings.qualifiersPerGroup, Math.min(...t.groups.map((g) => g.participantIds.length)))) : settings.format === 'ko' ? count : 0
+  const koTeams = settings.format === 'groups' ? koQualify(settings, t.groups.map((g) => g.participantIds.length)).size : settings.format === 'ko' ? count : 0
   return { matches: real.length, groupMatches, koTeams }
 }

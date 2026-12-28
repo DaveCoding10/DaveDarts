@@ -511,6 +511,12 @@
   color: #4d5c7c;
 }
 
+/* Darts-Limit: die letzten Aufnahmen sind markiert */
+.mdisplay-who small.is-near {
+  color: #b3261e;
+  font-weight: 700;
+}
+
 .mdisplay-val {
   font-family: var(--head);
   font-weight: 700;
@@ -1931,5 +1937,83 @@
 
   .mend-stats td {
     font-size: 17px;
+  }
+}
+
+/* ------------------------------------------------------------------ Bull-Wurf nach dem Darts-Limit */
+.mbull {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 24px 28px;
+  background: var(--panel);
+  border-top: 4px solid var(--gold);
+}
+
+.mbull-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.mbull-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 120px;
+  padding: 12px;
+  border: 0;
+  background: var(--raised);
+  color: #ffffff;
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-align: center;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+
+.mbull-opt small {
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.mbull-foot {
+  display: flex;
+  margin-top: 6px;
+}
+
+@media (hover: hover) {
+  .mbull-opt:hover {
+    background: var(--gold);
+    color: var(--ink);
+  }
+
+  .mbull-opt:hover small {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 999px) {
+  .mbull {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding: 18px;
+  }
+
+  .mbull-opt {
+    min-height: 90px;
+    font-size: 24px;
   }
 }

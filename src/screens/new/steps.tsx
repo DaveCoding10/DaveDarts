@@ -1,13 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { MAX_BOARDS } from '../../domain/boards'
-import { koRoundName, nameKey, nextPow2 } from '../../domain/tournament'
+import { koQualify, koRoundName, nameKey, nextPow2, qualifyRule } from '../../domain/tournament'
 import type { Format, ID, InMode, InputMode, OutMode, Player, StartRule, TournamentSettings } from '../../domain/types'
 import { newPlayer, planSummary } from '../../lib/draw'
 import { dateDe } from '../../lib/format'
 import { Photo } from '../../ui/BoardCard'
 import { ControlRow, Segmented, Stepper, Switch } from '../../ui/controls'
 import { Icon, type IconName } from '../../ui/Icon'
-import { suggestName, type Draft } from './draft'
+import { groupSizes, koOptions, suggestName, type Draft } from './draft'
 
 type Update = (patch: Partial<Draft>) => void
 
@@ -370,8 +370,10 @@ export function StepRules({
   const set = (patch: Partial<TournamentSettings>) => update({ settings: { ...s, ...patch } })
   const setMatch = (patch: Partial<TournamentSettings['match']>) => set({ match: { ...s.match, ...patch } })
   const maxGroups = Math.max(1, Math.floor(units / 2))
-  const minSize = Math.max(1, Math.floor(units / s.groupCount))
   const sum = planSummary(units, s)
+  const koChoices = koOptions(units, s.groupCount)
+  const rule = koQualify(s, groupSizes(units, s.groupCount))
+  const ruleText = qualifyRule(rule.perGroup, rule.extra, s.groupCount)
   const koSize = nextPow2(Math.max(2, sum.koTeams))
   const byes = koSize - sum.koTeams
   const hasKo = s.format !== 'league'
@@ -405,8 +407,13 @@ export function StepRules({
               <ControlRow label="Gruppen" note={sizeText(units, s.groupCount, unit)}>
                 <Stepper label="Gruppen" value={s.groupCount} min={1} max={maxGroups} onChange={(groupCount) => set({ groupCount })} />
               </ControlRow>
-              <ControlRow label="Weiter pro Gruppe" note={`${s.groupCount * s.qualifiersPerGroup} ${unit} in der K.O.-Runde`}>
-                <Stepper label="Weiter pro Gruppe" value={s.qualifiersPerGroup} min={1} max={minSize} onChange={(qualifiersPerGroup) => set({ qualifiersPerGroup })} />
+              <ControlRow label="K.-o.-Runde ab" note={`Weiter: ${ruleText}`}>
+                <Segmented
+                  label="K.-o.-Runde ab"
+                  value={s.koSize ?? rule.size}
+                  onChange={(koSize) => set({ koSize, qualifiersPerGroup: Math.max(1, Math.floor(koSize / s.groupCount)) })}
+                  options={koChoices.map((size) => ({ value: size, label: koRoundName(size / 2) }))}
+                />
               </ControlRow>
             </>
           )}
@@ -484,6 +491,17 @@ export function StepRules({
           </ControlRow>
           <ControlRow label="Sätze" note={s.match.bestOfSets > 1 ? `Best of ${s.match.bestOfSets} Sätze` : 'ohne Sätze'}>
             <Stepper label="Best of Sätze" value={s.match.bestOfSets} min={1} max={7} step={2} onChange={(bestOfSets) => setMatch({ bestOfSets })} />
+          </ControlRow>
+          <ControlRow
+            label="Darts pro Leg"
+            note={s.match.maxDarts ? `höchstens ${s.match.maxDarts} pro Seite (${s.match.maxDarts / 3} Aufnahmen) – dann gewinnt weniger Rest, bei Gleichstand ein Bull-Wurf` : 'ohne Limit – bis einer auscheckt'}
+          >
+            <Segmented
+              label="Darts pro Leg"
+              value={s.match.maxDarts ?? 0}
+              onChange={(maxDarts) => setMatch({ maxDarts })}
+              options={[45, 60, 75, 90, 0].map((v) => ({ value: v, label: v ? String(v) : 'Ohne' }))}
+            />
           </ControlRow>
           <ControlRow label="Boards" note="Dartscheiben, auf denen gleichzeitig gespielt wird">
             <Stepper label="Boards" value={s.boards ?? 1} min={1} max={MAX_BOARDS} onChange={(boards) => set({ boards })} />

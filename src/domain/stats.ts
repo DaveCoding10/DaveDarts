@@ -85,14 +85,15 @@ export function addMatch(
   for (const leg of legs) {
     let nth = 0
     for (const v of leg.visits) {
-      if (v.s !== side || (playerId && v.p !== playerId)) continue
+      if (v.s !== side || (playerId && v.p !== playerId) || v.bull) continue
       addVisit(line, v, nth++)
     }
     if (leg.winner !== null) {
       if (leg.winner === side) {
         line.legsWon++
+        // Bestes Leg nur mit Checkout – ein Leg am Darts-Limit zählt nicht
         const darts = leg.visits.filter((v) => v.s === side).reduce((n, v) => n + v.d, 0)
-        line.bestLeg = line.bestLeg === null ? darts : Math.min(line.bestLeg, darts)
+        if (!leg.limit) line.bestLeg = line.bestLeg === null ? darts : Math.min(line.bestLeg, darts)
       } else {
         line.legsLost++
       }

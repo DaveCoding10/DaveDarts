@@ -1,5 +1,5 @@
 import { playOrder } from '../domain/boards'
-import { koRoundName, type ResolvedMatch, type TournamentView } from '../domain/tournament'
+import { bestOfRank, bestSlotName, koQualify, koRoundName, qualifyRule, type ResolvedMatch, type TournamentView } from '../domain/tournament'
 import type { ID, Source } from '../domain/types'
 
 /** Abschnitt im Spielplan: ein Spieltag oder eine K.O.-Runde */
@@ -97,6 +97,7 @@ export function slotName(tv: TournamentView, id: ID | null | undefined, src: Sou
     const g = tv.t.groups.find((x) => x.id === src.groupId)
     return `${src.rank}. ${g?.name ?? 'Gruppe'}`
   }
+  if (src.kind === 'best') return bestSlotName(src.rank, src.nth)
   return 'offen'
 }
 
@@ -107,9 +108,36 @@ export function matchResult(m: ResolvedMatch): [number, number] | null {
   return v.withSets ? v.setsWon : v.legsWonTotal
 }
 
-/** Wie viele aus jeder Gruppe weiterkommen (0 = Liga ohne K.O.-Runde) */
+/** Wer aus den Gruppen weiterkommt: die ersten perGroup jeder Gruppe und extra Beste dahinter (Liga: 0) */
+export function koRule(tv: TournamentView): { perGroup: number; extra: number } {
+  if (tv.t.settings.format !== 'groups') return { perGroup: 0, extra: 0 }
+  return koQualify(tv.t.settings, tv.t.groups.map((g) => g.participantIds.length))
+}
+
+/** Wie viele aus jeder Gruppe sicher weiterkommen (0 = Liga ohne K.O.-Runde) */
 export function qualifiers(tv: TournamentView): number {
-  if (tv.t.settings.format !== 'groups') return 0
-  const minSize = Math.min(...tv.t.groups.map((g) => g.participantIds.length))
-  return Math.max(1, Math.min(tv.t.settings.qualifiersPerGroup, minSize))
+  return koRule(tv).perGroup
+}
+
+/** „die ersten 2 jeder Gruppe und die 2 besten Dritten“ */
+export function qualifyText(tv: TournamentView): string {
+  const { perGroup, extra } = koRule(tv)
+  return qualifyRule(perGroup, extra, tv.t.groups.length)
+}
+
+/**
+ * Markiert in einer Gruppentabelle die Plätze, die gerade weiterkämen –
+ * mit den im Moment besten Dritten (sobald sie gespielt haben).
+ */
+export function qualifyMark(tv: TournamentView): (index: number, participantId: ID) => boolean {
+  const { perGroup, extra } = koRule(tv)
+  const best = extra
+    ? new Set(
+        bestOfRank(tv.t, tv.standings, perGroup + 1)
+          .slice(0, extra)
+          .filter((r) => r.played > 0)
+          .map((r) => r.participantId),
+      )
+    : null
+  return (i, pid) => i < perGroup || (!!best && i === perGroup && best.has(pid))
 }

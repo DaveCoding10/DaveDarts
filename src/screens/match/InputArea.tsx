@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { dartLabel, dartValue, type Dart } from '../../domain/darts'
-import { replay, scoreDarts, type MatchView } from '../../domain/match'
+import { replay, scoreDarts, visitsOf, type MatchView } from '../../domain/match'
 import type { TournamentView } from '../../domain/tournament'
 import type { ID, InputMode, MatchState, Participant, Side, Visit } from '../../domain/types'
 import { checkoutVisit, dartsTotal, doublesVisit, enterScore, finishLabels, QUICK, type VisitData } from '../../lib/matchInput'
@@ -61,6 +61,10 @@ export function InputArea({
   const thrower = names[playerId] ?? parts[turn].name
   const team = parts[turn].playerIds.length > 1
   const notOpened = s.inMode === 'double' && !view.opened[turn]
+  // Darts-Limit: die wievielte Aufnahme dieser Seite im Leg
+  const nthVisit = view.current ? visitsOf(view.current, turn) + 1 : 1
+  const visitLabel = view.maxVisits ? `Aufnahme ${nthVisit} von ${view.maxVisits}` : 'Aufnahme'
+  const nearLimit = !!view.maxVisits && view.maxVisits - nthVisit < 3
 
   const commit = (data: VisitData) => {
     // Sicherheitsnetz: was den Rest unter 0 (bzw. auf 1 oder 0 ohne Checkout) bringt, ist überworfen
@@ -70,10 +74,20 @@ export function InputArea({
     const visit: Visit = { s: turn, p: playerId, ...v }
     const visits = [...state.visits, visit]
     const after = replay(s, state.startSide, visits, orders)
+    // Das laufende Leg ist das letzte in view.legs – hat es danach einen Sieger ohne Checkout, war es das Limit
+    const endedLeg = after.legs[view.legs.length - 1]
+    const limitWinner = !visit.c && endedLeg?.limit && endedLeg.winner !== null ? endedLeg.winner : null
     if (visit.c) {
       if (after.finished) notify(`${parts[turn].name} ${team ? 'gewinnen' : 'gewinnt'} das Spiel!`, 'good')
       else if (after.setsWon[turn] > view.setsWon[turn]) notify(`${parts[turn].name} ${team ? 'holen' : 'holt'} den Satz!`, 'good')
       else notify(team ? `${thrower} checkt ${visit.pts} – Leg für ${parts[turn].name}` : `${thrower} checkt ${visit.pts} und holt das Leg`, 'good')
+    } else if (after.needsBull) notify('Darts-Limit erreicht – gleicher Rest: Bull-Wurf!', 'info')
+    else if (limitWinner !== null) {
+      const name = parts[limitWinner].name
+      const plural = parts[limitWinner].playerIds.length > 1
+      if (after.finished) notify(`Darts-Limit – weniger Rest: ${name} ${plural ? 'gewinnen' : 'gewinnt'} das Spiel!`, 'good')
+      else if (after.setsWon[limitWinner] > view.setsWon[limitWinner]) notify(`Darts-Limit – weniger Rest: ${name} ${plural ? 'holen' : 'holt'} den Satz!`, 'good')
+      else notify(`Darts-Limit erreicht – Leg für ${name} (weniger Rest)`, 'good')
     } else if (visit.b) notify(`Überworfen – ${thrower} bleibt auf ${rem}`, 'bad')
     else if (visit.pts === 180) notify('One hundred and eighty!', 'good')
     setInput('')
@@ -129,7 +143,7 @@ export function InputArea({
 
   // Tastatur am Laptop: Ziffern, Enter, Rücktaste
   useEffect(() => {
-    if (mode !== 'visit' || prompt) return
+    if (mode !== 'visit' || prompt || view.needsBull) return
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -156,6 +170,45 @@ export function InputArea({
   const tally = scoreDarts(rem, pending, view.opened[turn], s.inMode, s.outMode)
   const dartsRoute = finishLabels(tally.rem, s.outMode, tally.opened, 3 - pending.length)
 
+  if (view.needsBull) {
+    const pickBull = (side: Side) => {
+      const visit: Visit = { s: side, p: orders[side][0] ?? parts[side].playerIds[0], pts: 0, th: 0, d: 0, dd: 0, bull: true }
+      const visits = [...state.visits, visit]
+      const after = replay(s, state.startSide, visits, orders)
+      const plural = parts[side].playerIds.length > 1
+      notify(after.finished ? `${parts[side].name} ${plural ? 'gewinnen' : 'gewinnt'} das Spiel!` : `Bull-Wurf: Leg für ${parts[side].name}`, 'good')
+      saveVisits(visits)
+    }
+    return (
+      <div className="mbody">
+        <LegHistory view={view} parts={parts} names={names} startScore={s.startScore} />
+        <section className="mbull" aria-labelledby="bull-title">
+          <p className="meyebrow">Darts-Limit erreicht · {s.maxDarts} Darts pro Seite</p>
+          <h2 id="bull-title" className="mdialog-title">
+            Gleicher Rest – Bull-Wurf
+          </h2>
+          <p className="mdialog-text">
+            Beide stehen auf {view.remaining[0]}. Jede Seite wirft einen Dart aufs Bull – wer näher dran ist, gewinnt das Leg. Wer hat gewonnen?
+          </p>
+          <div className="mbull-opts">
+            {([0, 1] as Side[]).map((side) => (
+              <button key={side} type="button" className="mbull-opt" onClick={() => pickBull(side)}>
+                <small>Bull gewonnen</small>
+                {parts[side].name}
+              </button>
+            ))}
+          </div>
+          <div className="mbull-foot">
+            <button type="button" className="btn btn-outline mfoot-btn" onClick={undo}>
+              <Icon name="undo" size={18} />
+              Letzte Aufnahme zurück
+            </button>
+          </div>
+        </section>
+      </div>
+    )
+  }
+
   return (
     <div className="mbody">
       <LegHistory view={view} parts={parts} names={names} startScore={s.startScore} />
@@ -165,7 +218,7 @@ export function InputArea({
           <div className="mdisplay">
             <div className="mdisplay-main">
               <span className="mdisplay-who">
-                <small>Aufnahme</small>
+                <small className={nearLimit ? 'is-near' : undefined}>{visitLabel}</small>
                 {thrower}
               </span>
               <output className={input ? 'mdisplay-val' : 'mdisplay-val is-empty'} aria-label="Eingetippte Punkte">
@@ -204,7 +257,7 @@ export function InputArea({
 
       <section className="mside" aria-label={mode === 'visit' ? 'Schnellwahl' : 'Einzeldarts'}>
         <div className="mside-head">
-          <h2 className="msmall">{mode === 'visit' ? 'Schnellwahl' : `Aufnahme von ${thrower}`}</h2>
+          <h2 className="msmall">{mode === 'visit' ? 'Schnellwahl' : `${view.maxVisits ? `${visitLabel} · ` : 'Aufnahme von '}${thrower}`}</h2>
           <Segmented
             size="small"
             label="Art der Eingabe"
@@ -521,7 +574,11 @@ export function LegHistory({ view, parts, names, startScore }: { view: MatchView
         </ol>
       ) : (
         <p className="mhist-empty">
-          {prev && last ? `Leg ${prev.index + 1} ging an ${parts[last.s].name} – ${names[last.p] ?? parts[last.s].name} hat ${last.pts} gecheckt.` : 'Noch keine Aufnahme in diesem Leg.'}
+          {prev && last
+            ? prev.limit && prev.winner !== null
+              ? `Leg ${prev.index + 1} ging an ${parts[prev.winner].name} – Darts-Limit, ${prev.bull ? 'Bull-Wurf gewonnen' : 'weniger Rest'}.`
+              : `Leg ${prev.index + 1} ging an ${parts[last.s].name} – ${names[last.p] ?? parts[last.s].name} hat ${last.pts} gecheckt.`
+            : 'Noch keine Aufnahme in diesem Leg.'}
         </p>
       )}
     </section>

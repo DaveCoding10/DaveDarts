@@ -112,6 +112,107 @@ export function roundRobin(ids: ID[]): [ID, ID][][] {
 
 export const groupLetter = (i: number) => String.fromCharCode(65 + i)
 
+/**
+ * Wer nach der Gruppenphase weiterkommt: die ersten perGroup jeder Gruppe und dazu
+ * die extra besten Platzierten dahinter (z. B. die 2 besten Gruppendritten).
+ * Mit koSize ergibt sich das aus der Größe der K.-o.-Runde, bei alten Turnieren aus qualifiersPerGroup.
+ */
+export function koQualify(settings: TournamentSettings, groupSizes: number[]): { perGroup: number; extra: number; size: number } {
+  const sizes = groupSizes.length ? groupSizes : [0]
+  const g = sizes.length
+  const minSize = Math.min(...sizes)
+  if (settings.koSize) {
+    const total = sizes.reduce((a, b) => a + b, 0)
+    const size = Math.min(settings.koSize, total)
+    const perGroup = Math.min(Math.floor(size / g), minSize)
+    const extra = Math.min(size - perGroup * g, sizes.filter((n) => n > perGroup).length)
+    return { perGroup, extra, size: perGroup * g + extra }
+  }
+  const q = Math.max(1, Math.min(settings.qualifiersPerGroup, minSize))
+  return { perGroup: q, extra: 0, size: q * g }
+}
+
+const PLACE = ['Zweite', 'Dritte', 'Vierte', 'Fünfte', 'Sechste', 'Siebte', 'Achte']
+/** Platz als Wort: weak „der beste Dritte“, plural „die besten Dritten“, strong „Bester Dritter“ */
+function placeName(rank: number, form: 'weak' | 'plural' | 'strong'): string {
+  if (rank === 1) return 'Gruppensieger'
+  const stem = PLACE[rank - 2]
+  if (!stem) return `${rank}. Platz`
+  return form === 'weak' ? stem : form === 'plural' ? `${stem}n` : `${stem}r`
+}
+
+/** „die ersten 2 jeder Gruppe und die 2 besten Dritten“ – für Hinweise und den Ablauf */
+export function qualifyRule(perGroup: number, extra: number, groupCount: number): string {
+  const head =
+    perGroup === 0 ? '' : perGroup === 1 ? (groupCount === 1 ? 'der Gruppensieger' : `die ${groupCount === 2 ? 'beiden' : groupCount} Gruppensieger`) : `die ersten ${perGroup} jeder Gruppe`
+  if (!extra) return head
+  const rank = perGroup + 1
+  const tail = extra === 1 ? `der beste ${placeName(rank, 'weak')}` : `die ${extra} besten ${placeName(rank, 'plural')}`
+  return head ? `${head} und ${tail}` : tail
+}
+
+/** „Bester Dritter“, „Zweitbester Gruppensieger“ – Platzhalter in der K.-o.-Runde */
+export function bestSlotName(rank: number, nth: number): string {
+  const ord = ['Bester', 'Zweitbester', 'Drittbester', 'Viertbester', 'Fünftbester', 'Sechstbester', 'Siebtbester', 'Achtbester'][nth - 1] ?? `${nth}.-bester`
+  return `${ord} ${placeName(rank, 'strong')}`
+}
+
+/**
+ * Die Platzierten auf Platz `rank` aller Gruppen, die besten zuerst. Verglichen wird je Spiel
+ * (Gruppen können verschieden groß sein): Punkte, Leg-Differenz, gewonnene Legs, dann der Average.
+ */
+export function bestOfRank(t: Tournament, standings: Record<ID, StandingRow[]>, rank: number): StandingRow[] {
+  const per = (n: number, r: StandingRow) => (r.played ? n / r.played : 0)
+  return t.groups
+    .map((g) => standings[g.id]?.[rank - 1])
+    .filter((r): r is StandingRow => !!r)
+    .sort(
+      (x, y) =>
+        per(y.points, y) - per(x.points, x) ||
+        per(y.legsFor - y.legsAgainst, y) - per(x.legsFor - x.legsAgainst, x) ||
+        per(y.legsFor, y) - per(x.legsFor, x) ||
+        y.avg - x.avg,
+    )
+}
+
+export interface KoSlot {
+  pid: ID | null
+  /** nur Plätze derselben Stufe werden getauscht (z. B. zwei Gruppenzweite) */
+  tier: string
+}
+
+/**
+ * Vermeidet in der ersten K.-o.-Runde Spiele zweier Teams aus derselben Gruppe:
+ * tauscht dazu Plätze derselben Stufe zwischen zwei Spielen, wenn danach beide passen.
+ */
+export function avoidSameGroup(pairs: [KoSlot, KoSlot][], groupOf: (pid: ID) => ID | undefined): void {
+  const clash = (x: KoSlot, y: KoSlot) => !!x.pid && !!y.pid && groupOf(x.pid) !== undefined && groupOf(x.pid) === groupOf(y.pid)
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = false
+    for (let i = 0; i < pairs.length; i++) {
+      const m = pairs[i]
+      if (!clash(m[0], m[1])) continue
+      search: for (const side of [1, 0] as const) {
+        const other = m[1 - side]
+        for (let j = 0; j < pairs.length; j++) {
+          if (j === i) continue
+          const n = pairs[j]
+          for (const s2 of [1, 0] as const) {
+            if (n[s2].tier !== m[side].tier) continue
+            if (clash(other, n[s2]) || clash(n[1 - s2], m[side])) continue
+            const tmp = m[side]
+            m[side] = n[s2]
+            n[s2] = tmp
+            changed = true
+            break search
+          }
+        }
+      }
+    }
+    if (!changed) break
+  }
+}
+
 export interface NewTournament {
   name: string
   date: string
@@ -166,10 +267,10 @@ export function createTournament(input: NewTournament, id = uid(), now = Date.no
         ),
       )
     }
-    const minSize = Math.min(...groups.map((x) => x.participantIds.length))
-    const q = Math.max(1, Math.min(settings.qualifiersPerGroup, minSize))
+    const { perGroup, extra } = koQualify(settings, groups.map((x) => x.participantIds.length))
     const entries: Source[] = []
-    for (let rank = 1; rank <= q; rank++) for (const grp of groups) entries.push({ kind: 'group', groupId: grp.id, rank })
+    for (let rank = 1; rank <= perGroup; rank++) for (const grp of groups) entries.push({ kind: 'group', groupId: grp.id, rank })
+    for (let nth = 1; nth <= extra; nth++) entries.push({ kind: 'best', rank: perGroup + 1, nth })
     plan.push(...buildKO(entries, settings.thirdPlace))
   }
 
@@ -298,16 +399,49 @@ export function deriveTournament(t: Tournament, states: Record<ID, MatchState>):
     if (src.kind === 'entry') return src.participantId
     if (src.kind === 'winner') return resolve(src.matchId).winner
     if (src.kind === 'loser') return resolve(src.matchId).loser
+    if (src.kind === 'best') return undefined
     const rows = computeStandings(src.groupId)
     if (!groupComplete[src.groupId]) return undefined
     return rows[src.rank - 1]?.participantId ?? null
   }
 
+  // Mit „besten Dritten“ o. Ä. steht die erste K.-o.-Runde erst fest, wenn alle Gruppen fertig sind.
+  // Dann wird sie auf einmal besetzt – und Spiele zweier Teams aus derselben Gruppe werden vermieden.
+  const withBest = t.plan.some((p) => p.a.kind === 'best' || p.b.kind === 'best')
+  let firstKo: Record<string, ID | null> | null | undefined
+  const firstKoRound = (): Record<string, ID | null> | null => {
+    if (firstKo !== undefined) return firstKo
+    for (const g of t.groups) computeStandings(g.id)
+    if (!t.groups.every((g) => groupComplete[g.id])) return (firstKo = null)
+    const plans = t.plan.filter((p) => p.stage === 'ko' && p.round === 0)
+    const best: Record<number, StandingRow[]> = {}
+    const slot = (src: Source): KoSlot => {
+      if (src.kind === 'group') return { pid: standings[src.groupId]?.[src.rank - 1]?.participantId ?? null, tier: `p${src.rank}` }
+      if (src.kind === 'best') return { pid: (best[src.rank] ??= bestOfRank(t, standings, src.rank))[src.nth - 1]?.participantId ?? null, tier: `b${src.rank}` }
+      return { pid: src.kind === 'entry' ? src.participantId : null, tier: 'x' }
+    }
+    const pairs = plans.map((p): [KoSlot, KoSlot] => [slot(p.a), slot(p.b)])
+    const groupOf: Record<ID, ID> = {}
+    for (const g of t.groups) for (const pid of g.participantIds) groupOf[pid] = g.id
+    avoidSameGroup(pairs, (pid) => groupOf[pid])
+    firstKo = {}
+    plans.forEach((p, i) => {
+      firstKo![`${p.id}:a`] = pairs[i][0].pid
+      firstKo![`${p.id}:b`] = pairs[i][1].pid
+    })
+    return firstKo
+  }
+  const slotValue = (plan: MatchPlan, side: 'a' | 'b'): ID | null | undefined => {
+    const src = plan[side]
+    if (withBest && plan.stage === 'ko' && plan.round === 0 && (src.kind === 'group' || src.kind === 'best')) return firstKoRound()?.[`${plan.id}:${side}`]
+    return sourceValue(src)
+  }
+
   function resolve(id: ID): ResolvedMatch {
     if (byId[id]) return byId[id]
     const plan = t.plan.find((p) => p.id === id)!
-    const a = sourceValue(plan.a)
-    const b = sourceValue(plan.b)
+    const a = slotValue(plan, 'a')
+    const b = slotValue(plan, 'b')
     const raw = states[id]
     // Dokumente können unvollständig sein (z. B. nur eine Board-Zuordnung)
     const state: MatchState | undefined = raw && { ...raw, id, tid: t.id, startSide: raw.startSide ?? null, visits: raw.visits ?? [] }
@@ -391,7 +525,9 @@ export function canReopen(tv: TournamentView, matchId: ID): boolean {
   if (!m) return false
   if (m.plan.groupId) {
     const gid = m.plan.groupId
-    const dependents = tv.matches.filter((x) => (x.plan.a.kind === 'group' && x.plan.a.groupId === gid) || (x.plan.b.kind === 'group' && x.plan.b.groupId === gid))
+    // Mit „besten Dritten“ hängt die ganze erste K.-o.-Runde an allen Gruppen
+    const withBest = tv.t.plan.some((p) => p.a.kind === 'best' || p.b.kind === 'best')
+    const dependents = tv.matches.filter((x) => [x.plan.a, x.plan.b].some((src) => (src.kind === 'group' && (src.groupId === gid || withBest)) || src.kind === 'best'))
     return dependents.every((x) => x.status !== 'live' && x.status !== 'done')
   }
   const dependents = tv.matches.filter(

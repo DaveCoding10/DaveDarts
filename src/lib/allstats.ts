@@ -253,7 +253,7 @@ export function buildAllStats(views: TournamentView[], roster: RosterEntry[], by
           const who = by === 'player' ? player(byId[v.p]) : team(sides[v.s], byId)
           finishes.push({ who, value: v.pts, moment: moment(v.s), seq })
         }
-        if (leg.winner !== null) {
+        if (leg.winner !== null && !leg.limit) {
           const darts = leg.visits.filter((v) => v.s === leg.winner).reduce((n, v) => n + v.d, 0)
           if (darts > 0) legs.push({ e: { who: team(sides[leg.winner], byId), value: darts, moment: moment(leg.winner), seq }, start: t.settings.match.startScore })
         }

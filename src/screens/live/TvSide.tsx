@@ -3,7 +3,7 @@ import { koRoundName, participantMap, type TournamentView } from '../../domain/t
 import type { ID } from '../../domain/types'
 import { RECORD_KINDS, recordValue, recordWhen, statsLine, type HallCard } from '../../lib/allstats'
 import { pairName, sideInfo } from '../../lib/overview'
-import { qualifiers } from '../../lib/schedule'
+import { qualifyText } from '../../lib/schedule'
 import { avgText, defenderNote, moveNote, tableMoves, type RecordShow, type TodayBest, type TvStats } from '../../lib/tv'
 import { Icon } from '../../ui/Icon'
 import { LiveAvatars, LivePhoto } from './parts'
@@ -367,8 +367,7 @@ function flowSteps(tv: TournamentView): { name: string; text: string }[] {
   const final = { name: 'Finale', text: 'danach die Siegerehrung' }
   if (t.settings.format === 'league') return [{ name: 'Liga', text: `jeder gegen jeden · ${count('league')} Spiele` }, { name: 'Siegerehrung', text: 'der Tabellenerste gewinnt' }]
   if (t.settings.format === 'groups') {
-    const q = qualifiers(tv)
-    return [{ name: 'Gruppenphase', text: `jeder gegen jeden · ${count('group')} Spiele` }, { name: 'K.-o.-Runde', text: q === 1 ? 'die Gruppensieger' : `die besten ${q} jeder Gruppe` }, final]
+    return [{ name: 'Gruppenphase', text: `jeder gegen jeden · ${count('group')} Spiele` }, { name: 'K.-o.-Runde', text: qualifyText(tv) }, final]
   }
   const first = t.plan.filter((p) => p.stage === 'ko' && p.round === 0).length
   if (first <= 1) return [final]

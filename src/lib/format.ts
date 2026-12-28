@@ -37,5 +37,6 @@ export function matchSummary(s: TournamentSettings): string {
   const parts = [`${m.startScore}`, OUT_LABEL[m.outMode]]
   if (m.inMode === 'double') parts.push(IN_LABEL.double)
   parts.push(m.bestOfSets > 1 ? `Best of ${m.bestOfSets} Sätze à ${m.bestOfLegs} Legs` : `Best of ${m.bestOfLegs} Legs`)
+  if (m.maxDarts) parts.push(`max. ${m.maxDarts} Darts`)
   return parts.join(' · ')
 }
