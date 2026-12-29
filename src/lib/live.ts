@@ -1,3 +1,4 @@
+import { dartLabel, type Dart } from '../domain/darts'
 import { koRoundName, type ResolvedMatch, type TournamentView } from '../domain/tournament'
 import type { ID, Visit } from '../domain/types'
 import { sideInfo } from './overview'
@@ -11,18 +12,36 @@ export interface Seen {
 
 export type Snapshot = Record<ID, Seen>
 
-/** Einblendung auf dem Fernseher: 180, hohes Finish oder Spielende */
+/** Einblendung auf dem Fernseher: 180, 100+, Checkout, hohes Finish oder Spielende */
 export interface LiveEvent {
   id: string
-  kind: '180' | 'finish' | 'match'
+  /** score = Aufnahme ab 100 (ohne 180), checkout = Finish unter 100, finish = Finish ab 100 */
+  kind: '180' | 'score' | 'checkout' | 'finish' | 'match'
   /** große Zahl links, z. B. „180“, „121“ oder „2:1“ */
   big: string
   title: string
   sub: string
 }
 
-/** Ab diesem Checkout gibt es eine Einblendung */
+/** Ab diesem Checkout heißt es „High Finish“ */
 export const HIGH_FINISH = 100
+/** Ab dieser Aufnahme gibt es eine Einblendung */
+export const HIGH_SCORE = 100
+
+const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+const TEENS = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty']
+
+/** Wie der Caller es ruft: 140 → „One hundred and forty!“ (100 bis 180) */
+export function callerText(n: number): string {
+  const rest = n - 100
+  if (rest <= 0) return 'One hundred!'
+  const words = rest < 10 ? ONES[rest] : rest < 20 ? TEENS[rest - 10] : TENS[Math.floor(rest / 10)] + (rest % 10 ? `-${ONES[rest % 10]}` : '')
+  return `One hundred and ${words}!`
+}
+
+/** Darts eines Checkouts, z. B. „T20 · T19 · D12“ */
+const route = (v: Visit) => (v.ds?.length ? v.ds.map((d) => dartLabel(d as Dart)).join(' · ') : '')
 
 const allVisits = (m: ResolvedMatch): Visit[] => (m.view ? m.view.legs.flatMap((l) => l.visits) : [])
 
@@ -50,10 +69,15 @@ export function newEvents(before: Snapshot, tv: TournamentView): LiveEvent[] {
     const visits = allVisits(m)
     for (let i = prev.visits; i < visits.length; i++) {
       const v = visits[i]
+      if (v.bull || v.b) continue
       const who = names[v.p] ?? '?'
-      if (v.pts === 180) events.push({ id: `${m.plan.id}:${i}:180`, kind: '180', big: '180', title: 'One hundred and eighty!', sub: join(who, where) })
-      else if (v.c && v.pts >= HIGH_FINISH)
-        events.push({ id: `${m.plan.id}:${i}:co`, kind: 'finish', big: String(v.pts), title: 'High Finish', sub: join(`${who} checkt ${v.pts}`, where) })
+      const id = `${m.plan.id}:${i}`
+      if (v.c) {
+        const high = v.pts >= HIGH_FINISH
+        const darts = route(v)
+        events.push({ id: `${id}:co`, kind: high ? 'finish' : 'checkout', big: String(v.pts), title: high ? 'High Finish' : 'Checkout', sub: join(`${who} checkt ${v.pts}${darts ? ` mit ${darts}` : ''}`, where) })
+      } else if (v.pts === 180) events.push({ id: `${id}:180`, kind: '180', big: '180', title: 'One hundred and eighty!', sub: join(who, where) })
+      else if (v.pts >= HIGH_SCORE) events.push({ id: `${id}:s`, kind: 'score', big: String(v.pts), title: callerText(v.pts), sub: join(who, where) })
     }
     const w = m.view.winner
     if (m.view.finished && !prev.finished && w !== null) {
@@ -70,6 +94,29 @@ export function newEvents(before: Snapshot, tv: TournamentView): LiveEvent[] {
     }
   }
   return events
+}
+
+/** Wie lange eine Einblendung steht (ms) */
+export function eventMs(e: LiveEvent, waiting = 0): number {
+  if (e.kind === 'match') return 7000
+  if (e.kind === '180' || e.kind === 'finish') return 5000
+  // 100+ und kleine Checkouts: kürzer, und noch kürzer, wenn sich viel staut
+  return waiting > 2 ? 2500 : 3500
+}
+
+const minor = (e: LiveEvent) => e.kind === 'score' || e.kind === 'checkout'
+
+/**
+ * Warteschlange kürzen: die erste (gerade sichtbare) bleibt, danach fallen zuerst
+ * die ältesten 100+ und kleinen Checkouts weg – 180er, High Finishes und Spielenden bleiben.
+ */
+export function trimQueue<T extends LiveEvent>(q: T[], max = 6): T[] {
+  const out = [...q]
+  while (out.length > max) {
+    const i = out.findIndex((e, k) => k > 0 && minor(e))
+    out.splice(i > 0 ? i : 1, 1)
+  }
+  return out
 }
 
 /** Das zuletzt beendete Spiel auf einem Board */

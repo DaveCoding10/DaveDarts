@@ -4,7 +4,7 @@ import type { ID } from '../../domain/types'
 import { RECORD_KINDS, recordValue, recordWhen, statsLine, type HallCard } from '../../lib/allstats'
 import { pairName, sideInfo } from '../../lib/overview'
 import { qualifyText } from '../../lib/schedule'
-import { avgText, defenderNote, moveNote, tableMoves, type RecordShow, type TodayBest, type TvStats } from '../../lib/tv'
+import { avgText, defenderNote, moveNote, tableMoves, type RecordShow, type TodayBest, type TodayKind, type TvStats } from '../../lib/tv'
 import { Icon } from '../../ui/Icon'
 import { LiveAvatars, LivePhoto } from './parts'
 
@@ -441,6 +441,9 @@ export function PreStart({ tv, stats }: { tv: TournamentView; stats: TvStats | n
 // ---------------------------------------------------------------------------
 // Siegerehrung: Ruhmeshalle, Bestwerte des Abends, Ewige Tabelle
 
+/** Kurze Überschriften, damit fünf Kacheln nebeneinander passen */
+const TILE_LABEL: Record<TodayKind, string> = { finish: 'Finish', score: 'Aufnahme', matchAvg: 'Spiel-Ø', leg: 'Bestes Leg', t180: '180er' }
+
 export function WinnerSide({ tv, stats }: { tv: TournamentView; stats: TvStats }) {
   const hall = stats.all.hall.slice(0, 5)
   const mine = hall.findIndex((h) => h.tid === tv.t.id)
@@ -467,12 +470,12 @@ export function WinnerSide({ tv, stats }: { tv: TournamentView; stats: TvStats }
             {stats.today.map((r) => (
               <li key={r.kind} className={r.beaten && r.record ? 'lvz-tile is-rec' : 'lvz-tile'}>
                 <span className="lvz-tile-head">
-                  <small>{r.title === '180er heute' ? '180er' : r.title}</small>
+                  <small title={r.title}>{TILE_LABEL[r.kind]}</small>
                   {r.beaten && r.record && <RecordChip />}
                 </span>
                 <strong className="lvz-tile-value">{r.value}</strong>
                 <span className="lvz-tile-who">{r.who}</span>
-                <span className="lvz-tile-note">{r.beaten && r.record ? r.rest : r.record ? `${r.record.label} ${r.record.value}` : r.where}</span>
+                <span className="lvz-tile-note">{r.beaten && r.record ? r.rest : r.record ? `Rekord ${r.record.value}` : r.where}</span>
               </li>
             ))}
           </ol>

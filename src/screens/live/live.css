@@ -2172,6 +2172,8 @@
 .lvz-tile {
   flex: 1;
   min-width: 0;
+  /* Schrift richtet sich nach der Kachelbreite (bis zu fünf nebeneinander) */
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--u));
@@ -2197,7 +2199,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: calc(11 * var(--u));
+  font-size: min(calc(11 * var(--u)), 10.5cqw);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2208,7 +2210,7 @@
   white-space: nowrap;
   font-family: var(--head);
   font-weight: 700;
-  font-size: calc(30 * var(--u));
+  font-size: min(calc(30 * var(--u)), 26cqw);
   line-height: 1.05;
   color: var(--gold);
 }
@@ -2591,6 +2593,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* Platz für den schrägen letzten Buchstaben bzw. das „!“ */
+  padding-right: 0.14em;
   font-family: var(--head);
   font-weight: 700;
   font-style: italic;
@@ -2609,6 +2613,27 @@
 
 .lv-banner.is-180 .lv-banner-text strong {
   color: var(--gold);
+}
+
+/* 100+ und kleine Checkouts: etwas kleiner, damit 180er und High Finishes herausstechen */
+.lv-banner.is-score,
+.lv-banner.is-checkout {
+  min-width: calc(480 * var(--u));
+  border-color: var(--edge);
+}
+
+.lv-banner.is-score .lv-banner-big,
+.lv-banner.is-checkout .lv-banner-big {
+  font-size: calc(60 * var(--u));
+}
+
+.lv-banner.is-score .lv-banner-text strong,
+.lv-banner.is-checkout .lv-banner-text strong {
+  font-size: calc(32 * var(--u));
+}
+
+.lv-banner.is-checkout .lv-banner-big {
+  background: #fff;
 }
 
 @keyframes lv-banner-in {
@@ -2737,6 +2762,17 @@
     min-width: 0;
     width: calc(100% - 24px);
     bottom: 12px;
+  }
+
+  .lv-banner.is-score,
+  .lv-banner.is-checkout {
+    min-width: 0;
+  }
+
+  /* Schmal: lange Texte („One hundred and twenty-five!“) brechen um statt abgeschnitten zu werden */
+  .lv-banner-text strong,
+  .lv-banner-text span {
+    white-space: normal;
   }
 
   /* TV-Seiten: untereinander statt nebeneinander */

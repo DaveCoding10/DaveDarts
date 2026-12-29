@@ -4,7 +4,7 @@ import type { BoardSlot } from '../../domain/boards'
 import { participantMap, tournamentStats, type ResolvedMatch, type TournamentView } from '../../domain/tournament'
 import type { ID, Side } from '../../domain/types'
 import { dateDe, fmt2, todayIso } from '../../lib/format'
-import { inKoPhase, koBlocks, lastOnBoard, newEvents, resultLine, snapshot, type LiveEvent, type Snapshot } from '../../lib/live'
+import { eventMs, inKoPhase, koBlocks, lastOnBoard, newEvents, resultLine, snapshot, trimQueue, type LiveEvent, type Snapshot } from '../../lib/live'
 import { visitsLeft } from '../../domain/match'
 import { finishLabels, sideAverage } from '../../lib/matchInput'
 import { liveMatch, pairName, sideInfo, summarize, upNext, type SideInfo } from '../../lib/overview'
@@ -518,7 +518,10 @@ function FinalSide({ tv }: { tv: TournamentView }) {
   const names = Object.fromEntries(tv.t.players.map((p) => [p.id, p.name]))
   const parts = participantMap(tv.t)
   const places = tv.placements.slice(0, 8)
-  const tiles = recordTiles(tournamentStats(tv, 'player')).slice(0, 6)
+  // Sechs Kacheln: ohne First 9 und 100+, damit die höchste Aufnahme Platz hat
+  const tiles = recordTiles(tournamentStats(tv, 'player'))
+    .filter((x) => x.label !== 'Bester First-9-Average' && x.label !== 'Meiste 100+ Aufnahmen')
+    .slice(0, 6)
   return (
     <div className="lv-final">
       {places.length > 0 && (
@@ -574,7 +577,7 @@ function Banner({ event }: { event: LiveEvent }) {
 
 type ShownEvent = LiveEvent & { record?: RecordShow }
 
-/** Zeigt neue 180er, hohe Finishes, Spielenden und neue Rekorde nacheinander an. */
+/** Zeigt neue 180er, 100+, Checkouts, Spielenden und neue Rekorde nacheinander an. */
 function useLiveEvents(tv: TournamentView, stats: TvStats | null): ShownEvent | null {
   const seen = useRef<Snapshot | null>(null)
   const marks = useRef<RecordMarks | null>(null)
@@ -585,8 +588,8 @@ function useLiveEvents(tv: TournamentView, stats: TvStats | null): ShownEvent | 
     if (!before) return
     const events = newEvents(before, tv)
     if (!events.length) return
-    // nach dem Rendern einreihen; höchstens fünf warten, ältere fallen weg
-    setTimeout(() => setQueue((q) => [...q, ...events.filter((e) => !q.some((x) => x.id === e.id))].slice(-5)))
+    // nach dem Rendern einreihen; staut es sich, fallen zuerst ältere 100+ und kleine Checkouts weg
+    setTimeout(() => setQueue((q) => trimQueue([...q, ...events.filter((e) => !q.some((x) => x.id === e.id))])))
   }, [tv])
   // Neue Rekorde aller Zeiten: an den Bestwerten vom letzten Stand gemessen
   useEffect(() => {
@@ -601,18 +604,20 @@ function useLiveEvents(tv: TournamentView, stats: TvStats | null): ShownEvent | 
       setQueue((q) => {
         // Das High Finish zum selben Wurf nicht noch einmal extra zeigen
         const finish = recs.find((r) => r.kind === 'finish')
-        const rest = q.filter((e) => !(finish && !e.record && e.kind === 'finish' && e.big === finish.value) && !shown.some((x) => x.id === e.id))
-        return [...rest, ...shown].slice(-5)
+        const rest = q.filter((e) => !(finish && !e.record && (e.kind === 'finish' || e.kind === 'checkout') && e.big === finish.value) && !shown.some((x) => x.id === e.id))
+        return trimQueue([...rest, ...shown])
       }),
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stats])
   const current = queue[0] ?? null
+  const waiting = queue.length - 1
   useEffect(() => {
     if (!current) return
-    const ms = current.record ? RECORD_SHOW_MS : current.kind === 'match' ? 7000 : 5000
+    const ms = current.record ? RECORD_SHOW_MS : eventMs(current, waiting)
     const timer = setTimeout(() => setQueue((q) => q.slice(1)), ms)
     return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current])
   return current
 }

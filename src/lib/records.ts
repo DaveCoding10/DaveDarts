@@ -22,7 +22,9 @@ function best(
       names = [l.name]
     } else if (Math.abs(v - top) < 1e-9) names.push(l.name)
   }
-  return top === null ? null : { value: top, who: names.join(', ') }
+  // Viele mit demselben Wert (z. B. 180 als höchste Aufnahme): nur die ersten zwei nennen
+  const who = names.length > 3 ? `${names.slice(0, 2).join(', ')} und ${names.length - 2} weitere` : names.join(', ')
+  return top === null ? null : { value: top, who }
 }
 
 /** Bestwerte für die Bestenliste. */
