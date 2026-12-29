@@ -851,6 +851,46 @@ button {
   gap: 6px;
 }
 
+.tlist > li {
+  display: flex;
+  gap: 6px;
+}
+
+.tlist > li > .trow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Turnier löschen: eigener Knopf neben der Zeile (nur für Veranstalter) */
+.tdel {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  min-height: 48px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.hero-actions .tdel {
+  height: 48px;
+  background: transparent;
+  border-color: var(--edge);
+}
+
+@media (hover: hover) {
+  .tdel:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+}
+
+.tdel:active {
+  color: var(--danger);
+}
+
 .trow {
   display: grid;
   grid-template-columns: 70px minmax(0, 1fr) 270px 150px 20px;

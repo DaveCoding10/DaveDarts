@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { createTournament, deriveTournament } from '../domain/tournament'
 import type { ID, MatchSettings, MatchState, Tournament, Visit } from '../domain/types'
 import { buildRoster } from './players'
-import { buildTvStats, defenderNote, hasStarted, newRecords, recordMarks, titleNote, topScore } from './tv'
+import { emptyLine } from '../domain/stats'
+import type { TableRow } from './allstats'
+import { buildTvStats, byToday, defenderNote, hasStarted, playerPages, titleNote, topScore } from './tv'
 
 const S: MatchSettings = { startScore: 501, inMode: 'straight', outMode: 'double', bestOfLegs: 1, bestOfSets: 1 }
 
@@ -51,7 +53,7 @@ const t3 = final('Neujahr 2027', '2027-01-02', [['Anna'], ['Ben']])
 const roster = buildRoster([], [t1, t3])
 
 describe('TV: Bestwerte heute', () => {
-  it('vergleicht mit dem Rekord aller Zeiten', () => {
+  it('zeigt die Bestwerte von heute – ohne Vergleich mit früheren Turnieren', () => {
     const v3 = deriveTournament(
       t3,
       play(t3, [
@@ -68,54 +70,61 @@ describe('TV: Bestwerte heute', () => {
     )
     const s = buildTvStats([v1, v3], roster, v3, '2027-01-02')
     const by = Object.fromEntries(s.today.map((r) => [r.kind, r]))
-    expect(by.finish.value).toBe('101')
-    expect(by.finish.who).toBe('Ben')
-    expect(by.finish.record).toEqual({ label: 'Rekord', value: '141', who: 'Anna · Neujahr 2026' })
-    expect(by.finish.rest).toBe('40 fehlen zum Rekord')
+    expect(by.finish).toMatchObject({ value: '101', who: 'Ben', where: 'Finale · gegen Anna' })
     expect(by.leg.value).toBe('15 Darts')
-    expect(by.leg.rest).toBe('6 Darts mehr als der Rekord')
-    expect(by.leg.frac).toBeCloseTo(9 / 15)
     expect(by.matchAvg.value).toBe('100,20')
-    // Annas 9-Darts-Spiel ist zu kurz für den Spiel-Ø (ab 12 Darts): Ben hält den ersten Rekord
-    expect(by.matchAvg.rest).toBe('Der erste Rekord')
-    expect(by.matchAvg.record).toBeNull()
     // Keine 180er heute: keine Zeile
     expect(by.t180).toBeUndefined()
-    // Höchste Aufnahme: das 101er-Finish (zählt auch als Aufnahme), gegen Annas 180 von vor einem Jahr
-    expect(by.score).toMatchObject({ value: '101', who: 'Ben', where: 'Finale · gegen Anna', rest: '79 fehlen zum Rekord', beaten: false })
-    expect(by.score.record).toEqual({ label: 'Rekord', value: '180', who: 'Anna · Neujahr 2026' })
+    // Höchste Aufnahme: das 101er-Finish zählt auch als Aufnahme – Annas 180 von vor einem Jahr spielt keine Rolle
+    expect(by.score).toEqual({ kind: 'score', title: 'Höchste Aufnahme', value: '101', who: 'Ben', players: ['Ben'], where: 'Finale · gegen Anna' })
     expect(s.today.map((r) => r.kind)).toEqual(['finish', 'score', 'matchAvg', 'leg'])
     expect(s.counted).toBe(true)
     expect(titleNote(s, ['Ben'])).toBe('Der erste Titel')
     expect(titleNote({ ...s, counted: false }, ['Ben'])).toBe('')
   })
 
-  it('erkennt einen neuen Rekord, aber nur einmal', () => {
+  it('listet jeden Spieler von heute, bester Ø zuerst', () => {
     const throws: [string, number, boolean?, string[]?][] = [
       ['Ben', 180],
       ['Anna', 60],
       ['Ben', 151],
-      ['Anna', 60],
     ]
-    const before = deriveTournament(t3, play(t3, throws))
-    expect(hasStarted(before)).toBe(true)
-    const s0 = buildTvStats([v1, before], roster, before, '2027-01-02')
-    const marks = recordMarks(s0, before)
-    expect(marks.finish).toBe(141)
-    const after = deriveTournament(t3, play(t3, [...throws, ['Ben', 170, true, ['T20', 'T20', 'D25']]]))
-    const s1 = buildTvStats([v1, after], roster, after, '2027-01-02')
-    const recs = newRecords(marks, s1, after)
-    expect(recs.map((r) => r.kind)).toEqual(['finish'])
-    expect(recs[0]).toMatchObject({ value: '170', who: 'Ben', route: 'T20 · T20 · Bull', before: { value: '141', who: 'Anna' } })
-    // Stand nach dem Rekord: nichts Neues mehr
-    expect(newRecords(recordMarks(s1, after), s1, after)).toEqual([])
-    // 180 eingestellt: mehr geht nicht
-    const top = s1.today.find((r) => r.kind === 'score')!
-    expect(top).toMatchObject({ value: '180', who: 'Ben', rest: 'Rekord eingestellt – mehr geht nicht', beaten: false })
-    // Bestwerte heute zeigen ihn als neuen Rekord
-    const f = s1.today.find((r) => r.kind === 'finish')!
-    expect(f.beaten).toBe(true)
-    expect(f.rest).toBe('Neuer Rekord · bisher 141')
+    const v = deriveTournament(t3, play(t3, throws))
+    expect(hasStarted(v)).toBe(true)
+    const s = buildTvStats([v1, v], roster, v, '2027-01-02')
+    expect(s.players.map((r) => r.who.name)).toEqual(['Ben', 'Anna'])
+    // Das Spiel läuft noch: es zählt erst am Ende als Spiel
+    expect(s.players[0].line).toMatchObject({ darts: 6, points: 331, t180: 1, matches: 0 })
+    // Annas Würfe von vor einem Jahr zählen nicht mit
+    expect(s.players[1].line).toMatchObject({ darts: 3, points: 60, t180: 0 })
+    expect(s.waiting).toBe(0)
+
+    // Wer noch nicht geworfen hat, fehlt in der Liste und wird gezählt
+    const four = final('Vier', '2027-01-02', [['Anna', 'Ben'], ['Carla', 'David']])
+    const vf = deriveTournament(four, play(four, [['Anna', 100], ['Carla', 45]]))
+    const sf = buildTvStats([vf], buildRoster([], [four]), vf, '2027-01-02')
+    expect(sf.players.map((r) => r.who.name)).toEqual(['Anna', 'Carla'])
+    expect(sf.waiting).toBe(2)
+
+    // Nur der Ø zählt – bei gleichem Ø steht vorn, wer mehr geworfen hat
+    const row = (name: string, points: number, darts: number, matches: number): TableRow => ({
+      who: { key: name, name, players: [name] },
+      tournaments: 1,
+      titles: 0,
+      ranked: true,
+      line: { ...emptyLine(name, name), points, darts, matches },
+    })
+    const rows = [row('Carla', 180, 3, 0), row('Ben', 501, 15, 1), row('David', 300, 15, 1), row('Ida', 60, 3, 0), row('Emil', 120, 6, 0)]
+    expect([...rows].sort(byToday).map((r) => r.who.name)).toEqual(['Carla', 'Ben', 'David', 'Emil', 'Ida'])
+  })
+
+  it('verteilt viele Spieler gleichmäßig auf Seiten', () => {
+    const n = (k: number) => Array.from({ length: k }, (_, i) => i)
+    expect(playerPages(n(0))).toEqual([])
+    expect(playerPages(n(12)).map((p) => p.length)).toEqual([12])
+    expect(playerPages(n(13)).map((p) => p.length)).toEqual([7, 6])
+    expect(playerPages(n(24)).map((p) => p.length)).toEqual([12, 12])
+    expect(playerPages(n(25)).map((p) => p.length)).toEqual([9, 9, 7])
   })
 
   it('zählt bei der höchsten Aufnahme mit, wie oft sie fiel', () => {
@@ -124,7 +133,7 @@ describe('TV: Bestwerte heute', () => {
     expect(top.value).toBe(140)
     expect(top.hits.map((h) => h.pid)).toEqual(['p-ben', 'p-anna', 'p-ben'])
     const s = buildTvStats([v], roster, v, '2027-01-02')
-    expect(s.today.find((r) => r.kind === 'score')).toMatchObject({ who: 'Ben', where: '3× geworfen · auch Anna', rest: 'Der erste Rekord', record: null })
+    expect(s.today.find((r) => r.kind === 'score')).toMatchObject({ who: 'Ben', where: '3× geworfen · auch Anna' })
     const many = final('Viele', '2027-01-02', [['Anna', 'Ben', 'Carla', 'David'], ['Emil', 'Fritz', 'Gina', 'Hans']])
     const names = ['Anna', 'Emil', 'Ben', 'Fritz', 'Carla', 'Gina']
     const vm = deriveTournament(many, play(many, names.map((n) => [n, 140] as [string, number])))
@@ -136,13 +145,13 @@ describe('TV: Bestwerte heute', () => {
     expect(topScore(bust)).toBeNull()
   })
 
-  it('zeigt im Testturnier keine Rekord-Einblendung', () => {
+  it('zeigt auch im Testturnier Bestwerte, die Rekorde aller Zeiten bleiben ohne es', () => {
     const test = { ...t3, noStats: true }
     const after = deriveTournament(test, play(test, [['Ben', 180], ['Anna', 60], ['Ben', 151], ['Anna', 60], ['Ben', 170, true]]))
     const s = buildTvStats([v1, after], roster, after, '2027-01-02')
-    expect(newRecords({ finish: 141 }, s, after)).toEqual([])
-    expect(s.today.find((r) => r.kind === 'finish')!.rest).toBe('Besser als der Rekord · bisher 141')
-    // Die Rekorde aller Zeiten bleiben ohne das Testturnier
+    expect(s.counted).toBe(false)
+    expect(s.today.find((r) => r.kind === 'finish')!.value).toBe('170')
+    expect(s.players.map((r) => r.who.name)).toEqual(['Ben', 'Anna'])
     expect(s.all.records.finish.entries[0].value).toBe(141)
   })
 

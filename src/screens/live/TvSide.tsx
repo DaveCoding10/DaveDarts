@@ -1,23 +1,28 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { koRoundName, participantMap, type TournamentView } from '../../domain/tournament'
-import type { ID } from '../../domain/types'
-import { RECORD_KINDS, recordValue, recordWhen, statsLine, type HallCard } from '../../lib/allstats'
+import { average, doubleRate, firstNine } from '../../domain/stats'
+import { koRoundName, nameKey, participantMap, type TournamentView } from '../../domain/tournament'
+import { statsLine, type HallCard, type TableRow } from '../../lib/allstats'
+import { fmt2, pct } from '../../lib/format'
 import { pairName, sideInfo } from '../../lib/overview'
 import { qualifyText } from '../../lib/schedule'
-import { avgText, defenderNote, moveNote, tableMoves, type RecordShow, type TodayBest, type TodayKind, type TvStats } from '../../lib/tv'
+import { avgText, defenderNote, moveNote, playerPages, tableMoves, type TodayBest, type TodayKind, type TvStats } from '../../lib/tv'
 import { Icon } from '../../ui/Icon'
 import { LiveAvatars, LivePhoto } from './parts'
 
 // ---------------------------------------------------------------------------
-// Seitenleiste im Wechsel (Entwurf „TV1“): Tabellen, Bestwerte heute, Rekorde, Ruhmeshalle
+// Seitenleiste im Wechsel (Entwurf „TV1“): Tabellen, Bestwerte heute, Spieler heute, Ruhmeshalle
 
 export const PAGE_MS = 20000
 
-type PageKey = 'tables' | 'today' | 'records' | 'hall'
+/** 'tables' | 'today' | 'players-0' … | 'hall' */
+type PageKey = string
 
 interface Page {
   key: PageKey
   label: string
+  /** Spieler-Seite: welche Zeilen (ab Platz from + 1) */
+  rows?: TableRow[]
+  from?: number
 }
 
 const year = (iso: string | null | undefined) => (iso ? iso.slice(0, 4) : '')
@@ -26,8 +31,14 @@ function sidePages(tv: TournamentView, stats: TvStats | null, ko: boolean): Page
   const pages: Page[] = [{ key: 'tables', label: ko ? 'K.-o.-Runde' : tv.t.groups.length > 1 ? 'Tabellen' : 'Tabelle' }]
   if (!stats) return pages
   if (stats.today.length) pages.push({ key: 'today', label: 'Bestwerte heute' })
-  // Im allerersten Turnier wären die Rekorde dieselben Zahlen wie „Bestwerte heute“
-  if (stats.before.tournaments > 0 && RECORD_KINDS.some((k) => stats.all.records[k].entries.length)) pages.push({ key: 'records', label: 'Rekorde' })
+  // Viele Spieler: auf mehrere Seiten verteilt („Spieler 1–12“, „Spieler 13–24“)
+  const chunks = playerPages(stats.players)
+  let from = 0
+  chunks.forEach((rows, i) => {
+    const label = chunks.length > 1 ? `Spieler ${from + 1}–${from + rows.length}` : 'Spieler heute'
+    pages.push({ key: `players-${i}`, label, rows, from })
+    from += rows.length
+  })
   if (stats.all.hall.length) pages.push({ key: 'hall', label: 'Ruhmeshalle' })
   return pages
 }
@@ -60,6 +71,7 @@ export function SidePages({ tv, stats, ko, tables }: { tv: TournamentView; stats
   const { key, n, go } = useRotation(pages.map((p) => p.key))
   if (pages.length < 2 || !stats) return <>{tables}</>
   const i = pages.findIndex((p) => p.key === key)
+  const page = pages[i]
   const next = pages[(i + 1) % pages.length]
   return (
     <div className="lvs">
@@ -79,11 +91,12 @@ export function SidePages({ tv, stats, ko, tables }: { tv: TournamentView; stats
       <div key={key} className="lvs-page">
         {key === 'tables' && tables}
         {key === 'today' && <TodayPage rows={stats.today} />}
-        {key === 'records' && <RecordsPage stats={stats} tid={tv.t.id} />}
+        {page.rows && <PlayersPage tv={tv} rows={page.rows} from={page.from ?? 0} total={stats.players.length} waiting={stats.waiting} />}
         {key === 'hall' && <HallPage hall={stats.all.hall} since={stats.all.since} open={!tv.finished} />}
       </div>
       <div className="lvs-foot">
-        <span className="lvs-source">{key === 'tables' ? '' : statsLine(stats.all)}</span>
+        {/* Woher die Ruhmeshalle kommt – die anderen Seiten zeigen nur dieses Turnier */}
+        <span className="lvs-source">{key === 'hall' ? statsLine(stats.all) : ''}</span>
         <span className="lvs-next">
           Als Nächstes: {next.label}
           <Icon name="chev" strokeWidth={2.4} />
@@ -112,38 +125,18 @@ function RecordChip({ children = 'Rekord' }: { children?: ReactNode }) {
 function TodayPage({ rows }: { rows: TodayBest[] }) {
   return (
     <>
-      <Head title="Bestwerte heute" note="im Vergleich zum Rekord aller Zeiten" />
+      <Head title="Bestwerte heute" />
       <ol className="lvd-list">
         {rows.map((r) => (
-          // Hervorheben nur, wenn wirklich ein alter Rekord fällt (nicht beim allerersten Turnier)
-          <li key={r.kind} className={r.beaten && r.record ? 'lvd is-beaten' : 'lvd'}>
+          <li key={r.kind} className="lvd">
             <div className="lvd-top">
               <LiveAvatars players={r.players.length ? r.players : [r.who]} size={50} />
               <span className="lvd-text">
-                <span className="lvd-title">
-                  {r.title}
-                  {r.beaten && r.record && <RecordChip>Neuer Rekord</RecordChip>}
-                </span>
+                <span className="lvd-title">{r.title}</span>
                 <span className="lvd-who">{r.who}</span>
                 <span className="lvd-where">{r.where}</span>
               </span>
               <span className="lvd-value">{r.value}</span>
-              {r.record && (
-                <>
-                  <span className="lvd-line" aria-hidden="true" />
-                  <span className="lvd-rec">
-                    <small>{r.beaten ? 'Bisher' : r.record.label}</small>
-                    <strong>{r.record.value}</strong>
-                    <span>{r.record.who}</span>
-                  </span>
-                </>
-              )}
-            </div>
-            <div className="lvd-meter">
-              <span className="lvd-track" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.frac * 100)} aria-label={`${r.title}: ${r.rest}`}>
-                <span className="lvd-fill" style={{ width: `${r.frac * 100}%` }} />
-              </span>
-              <span className="lvd-rest">{r.rest}</span>
             </div>
           </li>
         ))}
@@ -153,34 +146,72 @@ function TodayPage({ rows }: { rows: TodayBest[] }) {
 }
 
 // ---------------------------------------------------------------------------
-// Rekorde aller Zeiten
+// Spieler heute: jeder Spieler mit seinen Werten aus diesem Turnier
 
-function RecordsPage({ stats, tid }: { stats: TvStats; tid: ID }) {
-  const boards = RECORD_KINDS.map((k) => stats.all.records[k]).filter((b) => b.entries.length)
+const count = (n: number) => (n > 0 ? String(n) : '–')
+
+function PlayersPage({ tv, rows, from, total, waiting }: { tv: TournamentView; rows: TableRow[]; from: number; total: number; waiting: number }) {
+  const names = Object.fromEntries(tv.t.players.map((p) => [p.id, p.name]))
+  const parts = participantMap(tv.t)
+  const live = new Set(
+    tv.matches
+      .filter((m) => m.status === 'live')
+      .flatMap((m) => [m.a, m.b])
+      .flatMap((id) => (id ? (parts[id]?.playerIds ?? []) : []))
+      .map((pid) => nameKey(names[pid] ?? '')),
+  )
+  const note = ['bester Ø zuerst', waiting ? (waiting === 1 ? '1 Spieler noch ohne Wurf' : `${waiting} Spieler noch ohne Wurf`) : ''].filter(Boolean).join(' · ')
+  const many = rows.length > 9
   return (
-    <>
-      <Head title="Rekorde aller Zeiten" note="Die ganze Bestenliste steht auf der Statistikseite" />
-      <ol className="lvr-list">
-        {boards.map((b) => {
-          const e = b.entries[0]
-          const today = (b.kind === 'finish' || b.kind === 'matchAvg' || b.kind === 'leg' || b.kind === 'streak') && e.moment?.tid === tid
-          return (
-            <li key={b.kind} className={today ? 'lvr is-today' : 'lvr'}>
-              <LiveAvatars players={e.who.players} size={46} />
-              <span className="lvd-text">
-                <span className="lvd-title">
-                  {b.title}
-                  {today && <RecordChip>Heute</RecordChip>}
+    <section className={many ? 'lvt lvq is-many' : 'lvt lvq'} aria-label="Spieler heute">
+      <Head title={total > rows.length ? `Spieler heute · ${from + 1}–${from + rows.length}` : 'Spieler heute'} note={note} />
+      <table className="lvt-table">
+        <thead>
+          <tr>
+            <th scope="col" className="c-rank">
+              Pl.
+            </th>
+            <th scope="col" className="c-name">
+              Spieler
+            </th>
+            <th scope="col" className="c-sn" title="Spiele gewonnen : verloren">
+              S:N
+            </th>
+            <th scope="col">Ø</th>
+            <th scope="col" className="c-f9">
+              First 9
+            </th>
+            <th scope="col">180</th>
+            <th scope="col" title="Höchstes Finish">
+              Finish
+            </th>
+            <th scope="col" className="c-dq" title="Doppelquote">
+              Doppel
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.who.key} className={from + i < 3 ? 'is-q' : undefined}>
+              <td className="c-rank">{from + i + 1}</td>
+              <th scope="row" className="c-name">
+                <span className="lvt-team">
+                  <LiveAvatars players={r.who.players.length ? r.who.players : [r.who.name]} />
+                  <span className="lvt-name">{r.who.name}</span>
+                  {live.has(nameKey(r.who.name)) && <span className="lv-chip">Live</span>}
                 </span>
-                <span className="lvd-who">{e.who.name}</span>
-                <span className="lvd-where">{recordWhen(b)}</span>
-              </span>
-              <span className="lvr-value">{recordValue(b.kind, e.value)}</span>
-            </li>
-          )
-        })}
-      </ol>
-    </>
+              </th>
+              <td className="c-sn">{r.line.matches ? `${r.line.won}:${r.line.lost}` : '–'}</td>
+              <td className="c-avg">{fmt2(average(r.line))}</td>
+              <td className="c-f9">{r.line.f9Darts ? fmt2(firstNine(r.line)) : '–'}</td>
+              <td>{count(r.line.t180)}</td>
+              <td>{count(r.line.highFinish)}</td>
+              <td className="c-dq">{r.line.doubleDarts ? pct(doubleRate(r.line)) : '–'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   )
 }
 
@@ -395,32 +426,6 @@ function Flow({ tv }: { tv: TournamentView }) {
   )
 }
 
-function ToBeat({ stats }: { stats: TvStats }) {
-  const b = stats.before
-  const boards = (['finish', 'matchAvg', 'leg'] as const).map((k) => b.records[k]).filter((x) => x.entries.length)
-  if (!boards.length) return null
-  const n = b.tournaments
-  return (
-    <div className="lvx-beat">
-      <Head title="Diese Rekorde gilt es zu knacken" note={`aus ${n === 1 ? '1 Turnier' : `${n} Turnieren`}${b.since && n > 1 ? ` seit ${year(b.since)}` : ''}`} />
-      <ol className="lvx-recs">
-        {boards.map((x) => (
-          <li key={x.kind} className="lvx-rec">
-            <LiveAvatars players={x.entries[0].who.players} size={40} />
-            <span className="lvd-text">
-              <span className="lvd-title">{x.title}</span>
-              <span className="lvx-rec-line">
-                <strong>{recordValue(x.kind, x.entries[0].value)}</strong>
-                <span>{x.entries[0].who.name}</span>
-              </span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  )
-}
-
 export function PreStart({ tv, stats }: { tv: TournamentView; stats: TvStats | null }) {
   const defender = stats?.before.hall[0]
   return (
@@ -432,7 +437,6 @@ export function PreStart({ tv, stats }: { tv: TournamentView; stats: TvStats | n
       <section className="lvx-panel lvx-right" aria-label="Teilnehmer und Ablauf">
         <Field tv={tv} />
         <Flow tv={tv} />
-        {stats && <ToBeat stats={stats} />}
       </section>
     </>
   )
@@ -468,14 +472,13 @@ export function WinnerSide({ tv, stats }: { tv: TournamentView; stats: TvStats }
           <Head title="Bestwerte des Abends" />
           <ol className="lvz-tiles">
             {stats.today.map((r) => (
-              <li key={r.kind} className={r.beaten && r.record ? 'lvz-tile is-rec' : 'lvz-tile'}>
+              <li key={r.kind} className="lvz-tile">
                 <span className="lvz-tile-head">
                   <small title={r.title}>{TILE_LABEL[r.kind]}</small>
-                  {r.beaten && r.record && <RecordChip />}
                 </span>
                 <strong className="lvz-tile-value">{r.value}</strong>
                 <span className="lvz-tile-who">{r.who}</span>
-                <span className="lvz-tile-note">{r.beaten && r.record ? r.rest : r.record ? `Rekord ${r.record.value}` : r.where}</span>
+                <span className="lvz-tile-note">{r.where}</span>
               </li>
             ))}
           </ol>
@@ -524,69 +527,6 @@ export function WinnerSide({ tv, stats }: { tv: TournamentView; stats: TvStats }
           </ol>
         </section>
       )}
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Neuer Rekord: große Einblendung
-
-export const RECORD_SHOW_MS = 10000
-
-export function RecordCard({ rec }: { rec: RecordShow }) {
-  const [left, setLeft] = useState(RECORD_SHOW_MS / 1000)
-  useEffect(() => {
-    const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000)
-    return () => clearInterval(timer)
-  }, [])
-  const [num, ...unit] = rec.value.split(' ')
-  return (
-    <div className="lvn" role="status">
-      <section className="lvn-card">
-        <div className="lvn-head">
-          <span className="lvn-flag">
-            <Icon name="star" strokeWidth={2.4} />
-            Neuer Rekord
-          </span>
-          <span className="lvn-kind">{rec.title}</span>
-        </div>
-        <div className="lvn-body">
-          <div className={rec.players.length > 1 ? 'lvn-photos is-two' : 'lvn-photos'}>
-            {(rec.players.length ? rec.players : [rec.who]).map((p, i) => (
-              <LivePhoto key={i} name={p} active />
-            ))}
-          </div>
-          <div className="lvn-main">
-            <span className={`lvn-value is-${rec.kind}`}>
-              {num}
-              {unit.length > 0 && <small>{unit.join(' ')}</small>}
-            </span>
-            {rec.route && <span className="lvn-route">{rec.route}</span>}
-            <span className="lvn-where">{rec.where}</span>
-            {rec.before && (
-              <span className="lvn-before">
-                <LiveAvatars players={rec.before.players} size={44} />
-                <span>
-                  <small>Bisher</small>
-                  <span>
-                    <s>{rec.before.value}</s> · {rec.before.who}
-                    {rec.before.when ? ` · ${rec.before.when}` : ''}
-                  </span>
-                </span>
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="lvn-foot">
-          <span>Steht ab jetzt in den Rekorden auf der Statistikseite</span>
-          <span className="lvn-back">
-            zurück zum Live-Bild in {left} s
-            <span className="lvn-bar">
-              <span style={{ animationDuration: `${RECORD_SHOW_MS}ms` }} />
-            </span>
-          </span>
-        </div>
-      </section>
     </div>
   )
 }

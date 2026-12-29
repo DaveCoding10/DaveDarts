@@ -110,7 +110,7 @@ export interface LegStory {
   finish: number
   /** Darts der Siegerseite in diesem Leg */
   darts: number
-  /** Am Darts-Limit entschieden (finish = 0): weniger Rest bzw. Bull-Wurf */
+  /** Am Darts-Limit entschieden (finish = 0): Bull-Wurf (alte Spiele: weniger Rest) */
   limit?: 'rest' | 'bull'
 }
 

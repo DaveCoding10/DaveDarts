@@ -1,4 +1,3 @@
-import { dartLabel } from '../domain/darts'
 import { average } from '../domain/stats'
 import { nameKey, participantMap, type ResolvedMatch, type TournamentView } from '../domain/tournament'
 import type { ID, Side } from '../domain/types'
@@ -7,7 +6,7 @@ import { fmt2 } from './format'
 import type { RosterEntry } from './players'
 
 // ---------------------------------------------------------------------------
-// Fernseher: Bestwerte des laufenden Turniers im Vergleich zu den Rekorden aller Zeiten
+// Fernseher: Bestwerte und Spieler-Statistik des laufenden Turniers
 
 export type TodayKind = 'finish' | 'score' | 'matchAvg' | 'leg' | 't180'
 
@@ -20,14 +19,6 @@ export interface TodayBest {
   players: string[]
   /** z. B. „Gruppe B · gegen Ole & Paula“ oder „Kai 3 · Rosa 2 · Mia 1“ */
   where: string
-  /** Der bisherige Rekord (ohne dieses Turnier) */
-  record: { label: string; value: string; who: string } | null
-  /** Wie nah am Rekord: 0 … 1 */
-  frac: number
-  /** z. B. „35 fehlen zum Rekord“ */
-  rest: string
-  /** besser als der bisherige Rekord */
-  beaten: boolean
 }
 
 export interface TvStats {
@@ -38,6 +29,10 @@ export interface TvStats {
   /** zählt dieses Turnier für die Statistik? */
   counted: boolean
   today: TodayBest[]
+  /** Jeder Spieler, der heute schon geworfen hat – bester Ø zuerst */
+  players: TableRow[]
+  /** Spieler, die noch nicht geworfen haben */
+  waiting: number
 }
 
 /** 180er eines Turniers insgesamt */
@@ -68,7 +63,12 @@ export function topScore(tv: TournamentView): TopScore | null {
 }
 
 const where = (e: RecordEntry) => (e.moment ? [e.moment.stage, e.moment.vs ? `gegen ${e.moment.vs}` : ''].filter(Boolean).join(' · ') : (e.note ?? ''))
-const holder = (e: RecordEntry) => [e.who.name, e.moment?.tournament].filter(Boolean).join(' · ')
+
+/** „auch Ole, Anna und 4 weitere“ */
+function alsoText(also: string[]): string {
+  if (also.length > 3) return `auch ${also.slice(0, 2).join(', ')} und ${also.length - 2} weitere`
+  return also.length ? `auch ${also.join(', ').replace(/, ([^,]*)$/, ' und $1')}` : ''
+}
 
 /**
  * Alles, was die Seitenleiste im Wechsel braucht.
@@ -78,47 +78,16 @@ export function buildTvStats(views: TournamentView[], roster: RosterEntry[], tv:
   const others = views.filter((v) => v.t.id !== tv.t.id)
   const all = buildAllStats([...others, tv], roster, 'player', null, today)
   const before = buildAllStats(others, roster, 'player', null, today)
-  // Auch ein Testturnier zeigt seine Bestwerte – es zählt nur nicht für die Rekorde
+  // Auch ein Testturnier zeigt seine Bestwerte und Spieler
   const cur = buildAllStats([{ ...tv, t: { ...tv.t, noStats: false } }], roster, 'player', null, today)
-  const counted = !tv.t.noStats
-  const better = counted ? 'Neuer Rekord' : 'Besser als der Rekord'
   const out: TodayBest[] = []
 
-  const add = (kind: Exclude<TodayKind, 't180' | 'score'>, title: string, lower = false) => {
+  const add = (kind: Exclude<TodayKind, 't180' | 'score'>, title: string) => {
     const e = cur.records[kind].entries[0]
-    if (!e) return
-    let rec: RecordEntry | undefined = before.records[kind].entries[0]
-    // Kürzestes Leg: nur vergleichen, wenn beide bei derselben Zahl starten
-    if (kind === 'leg' && before.records.leg.start !== tv.t.settings.match.startScore) rec = undefined
-    const show = (v: number) => recordValue(kind as RecordKind, v)
-    let frac = 1
-    let rest = 'Der erste Rekord'
-    let beaten = !rec
-    if (rec) {
-      const diff = lower ? e.value - rec.value : rec.value - e.value
-      frac = Math.max(0, Math.min(1, lower ? rec.value / e.value : e.value / rec.value))
-      beaten = diff < 0
-      if (diff < 0) rest = `${better} · bisher ${show(rec.value)}`
-      else if (diff === 0) rest = 'Rekord eingestellt'
-      else if (kind === 'leg') rest = diff === 1 ? '1 Dart mehr als der Rekord' : `${diff} Darts mehr als der Rekord`
-      else rest = `${kind === 'matchAvg' ? fmt2(diff) : diff} fehlen zum Rekord`
-    } else if (!counted) rest = 'Testturnier – zählt nicht für die Rekorde'
-    out.push({
-      kind,
-      title,
-      value: show(e.value),
-      who: e.who.name,
-      players: e.who.players,
-      where: where(e),
-      record: rec ? { label: 'Rekord', value: show(rec.value), who: holder(rec) } : null,
-      frac,
-      rest,
-      beaten,
-    })
+    if (e) out.push({ kind, title, value: recordValue(kind as RecordKind, e.value), who: e.who.name, players: e.who.players, where: where(e) })
   }
   add('finish', 'Höchstes Finish')
 
-  // Höchste Aufnahme: gegen die höchste Aufnahme aus allen Turnieren davor
   const top = topScore(tv)
   if (top) {
     const names = Object.fromEntries(tv.t.players.map((p) => [p.id, p.name]))
@@ -127,57 +96,16 @@ export function buildTvStats(views: TournamentView[], roster: RosterEntry[], tv:
     const who = names[first.pid] ?? '?'
     const also = [...new Set(top.hits.map((h) => names[h.pid] ?? '?'))].filter((n) => n !== who)
     const vs = parts[(first.s === 0 ? first.m.b : first.m.a) ?? '']?.name
-    // „8× geworfen · auch Ole, Anna und 4 weitere“
-    const alsoText = also.length > 3 ? `auch ${also.slice(0, 2).join(', ')} und ${also.length - 2} weitere` : also.length ? `auch ${also.join(', ').replace(/, ([^,]*)$/, ' und $1')}` : ''
-    const at = top.hits.length > 1 ? [`${top.hits.length}× geworfen`, alsoText] : [roundName(first.m, tv.t), vs ? `gegen ${vs}` : '']
-    let rec: { value: number; who: string } | null = null
-    for (const v of [...others].filter((x) => !x.t.noStats).sort((a, b) => a.t.date.localeCompare(b.t.date) || a.t.createdAt - b.t.createdAt)) {
-      const x = topScore(v)
-      if (x && (!rec || x.value > rec.value)) rec = { value: x.value, who: [v.t.players.find((p) => p.id === x.hits[0].pid)?.name, v.t.name].filter(Boolean).join(' · ') }
-    }
-    let frac = 1
-    let rest = counted ? 'Der erste Rekord' : 'Testturnier – zählt nicht für die Rekorde'
-    if (rec) {
-      const diff = rec.value - top.value
-      frac = Math.min(1, top.value / rec.value)
-      if (diff < 0) rest = `${better} · bisher ${rec.value}`
-      else if (diff === 0) rest = top.value === 180 ? 'Rekord eingestellt – mehr geht nicht' : 'Rekord eingestellt'
-      else rest = `${diff} fehlen zum Rekord`
-    }
-    out.push({
-      kind: 'score',
-      title: 'Höchste Aufnahme',
-      value: String(top.value),
-      who,
-      players: [who],
-      where: at.filter(Boolean).join(' · '),
-      record: rec ? { label: 'Rekord', value: String(rec.value), who: rec.who } : null,
-      frac,
-      rest,
-      beaten: !rec || top.value > rec.value,
-    })
+    const at = top.hits.length > 1 ? [`${top.hits.length}× geworfen`, alsoText(also)] : [roundName(first.m, tv.t), vs ? `gegen ${vs}` : '']
+    out.push({ kind: 'score', title: 'Höchste Aufnahme', value: String(top.value), who, players: [who], where: at.filter(Boolean).join(' · ') })
   }
 
   add('matchAvg', 'Bester Spiel-Ø')
-  add('leg', 'Kürzestes Leg', true)
+  add('leg', 'Kürzestes Leg')
 
-  // 180er: alle zusammen gegen das Turnier mit den meisten
   const total = count180(tv)
   if (total > 0) {
     const throwers = cur.rows.filter((r) => r.line.t180 > 0).sort((a, b) => b.line.t180 - a.line.t180 || a.who.name.localeCompare(b.who.name, 'de'))
-    const best = others
-      .filter((v) => !v.t.noStats)
-      .map((v) => ({ v, n: count180(v) }))
-      .filter((x) => x.n > 0)
-      .sort((a, b) => b.n - a.n || a.v.t.date.localeCompare(b.v.t.date))[0]
-    let rest = 'Das erste Rekord-Turnier'
-    let frac = 1
-    if (best) {
-      frac = Math.min(1, total / best.n)
-      if (total > best.n) rest = counted ? `Neues Rekord-Turnier · bisher ${best.n}` : `Mehr als beim Rekord-Turnier · bisher ${best.n}`
-      else if (total === best.n) rest = 'So viele wie beim Rekord-Turnier'
-      else rest = `noch ${best.n - total} bis zum Rekord-Turnier`
-    }
     out.push({
       kind: 't180',
       title: '180er heute',
@@ -188,13 +116,25 @@ export function buildTvStats(views: TournamentView[], roster: RosterEntry[], tv:
         .slice(0, 4)
         .map((r) => `${r.who.name} ${r.line.t180}`)
         .join(' · '),
-      record: best ? { label: 'Rekord-Turnier', value: String(best.n), who: best.v.t.name } : null,
-      frac,
-      rest,
-      beaten: !best || total > best.n,
     })
   }
-  return { all, before, counted, today: out }
+
+  const players = cur.rows.filter((r) => r.line.darts > 0).sort(byToday)
+  const waiting = Math.max(0, tv.t.players.length - players.length)
+  return { all, before, counted: !tv.t.noStats, today: out, players, waiting }
+}
+
+/** Reihenfolge „Spieler heute“: bester Ø zuerst, bei Gleichstand wer mehr geworfen hat */
+export function byToday(a: TableRow, b: TableRow): number {
+  return average(b.line) - average(a.line) || b.line.darts - a.line.darts || a.who.name.localeCompare(b.who.name, 'de')
+}
+
+/** Spieler-Seiten am Fernseher: höchstens so viele Zeilen pro Seite, gleichmäßig verteilt (24 → 2 × 12) */
+export function playerPages<T>(rows: T[], max = 12): T[][] {
+  if (!rows.length) return []
+  const n = Math.ceil(rows.length / max)
+  const per = Math.ceil(rows.length / n)
+  return Array.from({ length: n }, (_, i) => rows.slice(i * per, (i + 1) * per))
 }
 
 // ---------------------------------------------------------------------------
@@ -279,80 +219,4 @@ export function defenderNote(tv: TournamentView, champions: string[]): string {
   if (found.length > 1) return `Diesmal getrennt: ${text}.`
   if (champions.length > 1) return `Diesmal ohne ${champions.find((n) => nameKey(n) !== nameKey(found[0].name))}: ${text}.`
   return `Wieder dabei: ${text}.`
-}
-
-// ---------------------------------------------------------------------------
-// Neuer Rekord: große Einblendung, sobald ein Rekord aller Zeiten fällt
-
-export type LiveRecordKind = 'finish' | 'matchAvg' | 'leg'
-export const LIVE_RECORDS: LiveRecordKind[] = ['finish', 'matchAvg', 'leg']
-const LIVE_TITLES: Record<LiveRecordKind, string> = { finish: 'Höchstes Finish aller Zeiten', matchAvg: 'Bester Spiel-Ø aller Zeiten', leg: 'Kürzestes Leg aller Zeiten' }
-
-export interface RecordShow {
-  id: string
-  kind: LiveRecordKind
-  title: string
-  value: string
-  who: string
-  players: string[]
-  /** Checkout-Darts, z. B. „T20 · T17 · Bull“ */
-  route: string
-  /** „Board 2 · Gruppe B · gegen Ole & Paula“ */
-  where: string
-  before: { value: string; who: string; players: string[]; when: string } | null
-}
-
-export type RecordMarks = Partial<Record<LiveRecordKind, number>>
-
-/** Die aktuellen Bestwerte, an denen neue Rekorde gemessen werden */
-export function recordMarks(s: TvStats, tv: TournamentView): RecordMarks {
-  const out: RecordMarks = {}
-  for (const k of LIVE_RECORDS) {
-    if (k === 'leg' && s.all.records.leg.start !== tv.t.settings.match.startScore) continue
-    const e = s.all.records[k].entries[0]
-    if (e) out[k] = e.value
-  }
-  return out
-}
-
-/**
- * Rekorde, die seit dem letzten Stand gefallen sind. Nur in Turnieren, die zählen,
- * und nur wenn es schon einen Rekord gab – sonst wäre im ersten Turnier jeder Wurf einer.
- */
-export function newRecords(marks: RecordMarks, s: TvStats, tv: TournamentView): RecordShow[] {
-  if (!s.counted) return []
-  const out: RecordShow[] = []
-  const now = recordMarks(s, tv)
-  for (const k of LIVE_RECORDS) {
-    const old = marks[k]
-    const value = now[k]
-    if (old === undefined || value === undefined) continue
-    if (k === 'leg' ? value >= old : value <= old) continue
-    const board = s.all.records[k]
-    const e = board.entries[0]
-    if (!e?.moment || e.moment.tid !== tv.t.id) continue
-    const m = tv.byId[e.moment.mid]
-    let route = ''
-    if (k === 'finish' && m?.view) {
-      const v = m.view.legs
-        .flatMap((l) => l.visits)
-        .filter((x) => x.c && x.pts === e.value)
-        .pop()
-      if (v?.ds?.length) route = v.ds.map(dartLabel).join(' · ')
-    }
-    const b = m?.state?.board
-    const prev = board.entries[1]
-    out.push({
-      id: `rec:${k}:${e.moment.mid}:${e.value}`,
-      kind: k,
-      title: LIVE_TITLES[k],
-      value: recordValue(k, e.value),
-      who: e.who.name,
-      players: e.who.players,
-      route,
-      where: [b && tv.boards.count > 1 ? `Board ${b}` : '', e.moment.stage, e.moment.vs ? `gegen ${e.moment.vs}` : ''].filter(Boolean).join(' · '),
-      before: prev ? { value: recordValue(k, prev.value), who: prev.who.name, players: prev.who.players, when: prev.moment ? `${prev.moment.tournament}, ${prev.moment.stage}` : '' } : null,
-    })
-  }
-  return out
 }

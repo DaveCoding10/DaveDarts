@@ -48,7 +48,7 @@ export interface MatchSettings {
   bestOfSets: number
   /**
    * Höchstens so viele Darts pro Seite und Leg (immer ein Vielfaches von 3, also ganze Aufnahmen).
-   * Danach gewinnt die Seite mit weniger Rest, bei Gleichstand entscheidet ein Bull-Wurf.
+   * Danach wird ausgebullt: wer mit einem Dart näher am Bull ist, gewinnt das Leg (egal, wie viel Rest).
    * Fehlt oder 0 = ohne Limit.
    */
   maxDarts?: number
@@ -137,7 +137,7 @@ export interface Visit {
   /** Leg beendet (Checkout) */
   c?: boolean
   /**
-   * Bull-Wurf nach dem Darts-Limit bei gleichem Rest: Seite s hat das Leg gewonnen.
+   * Bull-Wurf nach dem Darts-Limit: Seite s hat das Leg gewonnen.
    * Keine echte Aufnahme (0 Darts, 0 Punkte).
    */
   bull?: boolean

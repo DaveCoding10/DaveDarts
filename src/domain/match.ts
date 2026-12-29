@@ -11,9 +11,9 @@ export interface LegView {
   starter: Side
   visits: Visit[]
   winner: Side | null
-  /** Leg endete am Darts-Limit (ohne Checkout): weniger Rest gewinnt */
+  /** Leg endete am Darts-Limit (ohne Checkout): danach entscheidet der Bull-Wurf */
   limit?: boolean
-  /** … und bei gleichem Rest entschied der Bull-Wurf */
+  /** … und der Bull-Wurf ist eingetragen (fehlt nur bei alten Spielen, in denen weniger Rest gewann) */
   bull?: boolean
 }
 
@@ -36,7 +36,7 @@ export interface MatchView {
   withSets: boolean
   /** Aufnahmen pro Seite und Leg (Darts-Limit / 3); 0 = ohne Limit */
   maxVisits: number
-  /** Beide Seiten haben das Limit erreicht, der Rest ist gleich: Bull-Wurf eintragen */
+  /** Beide Seiten haben das Limit erreicht: Bull-Wurf eintragen */
   needsBull: boolean
 }
 
@@ -124,16 +124,21 @@ export function replay(settings: MatchSettings, startSide: Side | null, visits: 
 
   for (const raw of visits) {
     if (!cur) break
-    const leg: LegView = cur
     // Bull-Wurf nach dem Limit: zählt nur, wenn er gerade fällig ist
     if (raw.bull) {
       if (!awaitingBull) continue
-      leg.visits.push(raw)
-      leg.bull = true
-      endLeg(leg, raw.s)
+      cur.visits.push(raw)
+      cur.bull = true
+      endLeg(cur, raw.s)
       continue
     }
-    if (awaitingBull) continue
+    if (awaitingBull) {
+      // Alte Spiele (vor der Bull-Regel): dort hat weniger Rest das Leg entschieden, es ging direkt weiter
+      if (legRem[0] === legRem[1]) continue
+      endLeg(cur, legRem[0] < legRem[1] ? 0 : 1)
+      if (!cur) break
+    }
+    const leg: LegView = cur
     // Unmögliche Aufnahmen (z. B. 30 bei 24 Rest) zählen als überworfen
     let v = raw
     const left = legRem[v.s] - v.pts
@@ -144,10 +149,9 @@ export function replay(settings: MatchSettings, startSide: Side | null, visits: 
     if (v.c) {
       endLeg(leg, v.s)
     } else if (view.maxVisits && counts[0] >= view.maxVisits && counts[1] >= view.maxVisits) {
-      // Darts-Limit: beide Seiten haben ihre Aufnahmen geworfen – weniger Rest gewinnt
+      // Darts-Limit: beide Seiten haben ihre Aufnahmen geworfen – jetzt wird ausgebullt
       leg.limit = true
-      if (legRem[0] !== legRem[1]) endLeg(leg, legRem[0] < legRem[1] ? 0 : 1)
-      else awaitingBull = true
+      awaitingBull = true
     }
   }
 

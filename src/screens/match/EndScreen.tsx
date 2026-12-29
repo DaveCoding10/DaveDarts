@@ -98,7 +98,7 @@ export function EndScreen({
                 <strong>{parts[x.winner].name}</strong>
                 <span>
                   {x.limit === 'bull'
-                    ? `Darts-Limit · gleicher Rest, Bull-Wurf gewonnen`
+                    ? `Darts-Limit nach ${x.darts} Darts · Ausbullen gewonnen`
                     : x.limit
                       ? `Darts-Limit · weniger Rest nach ${x.darts} Darts`
                       : `${names[x.player] ?? parts[x.winner].name} checkt ${x.finish} · ${x.darts} Darts`}

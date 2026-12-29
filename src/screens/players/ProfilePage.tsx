@@ -8,6 +8,7 @@ import { buildProfile, chartAxis, profileSubline, type PlayerProfile, type Profi
 import { useAllTournamentViews, useAuth, useStore } from '../../store/StoreContext'
 import { Icon } from '../../ui/Icon'
 import { CropDialog } from './CropDialog'
+import { DeletePlayerDialog } from './DeleteDialog'
 import { errorText, rosterProblem, useFilePick, useRoster, useToast } from './hooks'
 import { PlayerDialog } from './PlayerDialog'
 import { BigPhoto, PotBadge } from './shared'
@@ -22,6 +23,7 @@ export function ProfilePage() {
   const store = useStore()
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [work, setWork] = useState<HTMLCanvasElement | null>(null)
   const [toast, showToast] = useToast()
 
@@ -87,6 +89,12 @@ export function ProfilePage() {
               <Icon name="pen" size={17} />
               Bearbeiten
             </button>
+            {!entry.hidden && (
+              <button type="button" className="btn btn-outline btn-small" onClick={() => setDeleting(true)}>
+                <Icon name="trash" size={17} />
+                Löschen
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -166,6 +174,8 @@ export function ProfilePage() {
           {toast}
         </div>
       )}
+
+      {deleting && <DeletePlayerDialog entry={entry} tournaments={p?.tournaments ?? 0} onClose={() => setDeleting(false)} />}
 
       {editing && (
         <PlayerDialog

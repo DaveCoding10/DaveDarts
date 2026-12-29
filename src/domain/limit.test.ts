@@ -9,15 +9,34 @@ const SIDES: [string[], string[]] = [['anna'], ['ben']]
 const v = (s: Side, pts: number, extra: Partial<Visit> = {}): Visit => ({ s, p: s === 0 ? 'anna' : 'ben', pts, th: pts, d: 3, dd: 0, ...extra })
 
 describe('Darts-Limit pro Leg', () => {
-  it('beendet das Leg, wenn beide Seiten ihre Aufnahmen geworfen haben: weniger Rest gewinnt', () => {
-    const view = replay(M, 0, [v(0, 100), v(1, 60), v(0, 100), v(1, 60)], SIDES)
+  it('nach dem Limit wird immer ausgebullt – auch wenn eine Seite weniger Rest hat', () => {
+    const limit = [v(0, 100), v(1, 60), v(0, 100), v(1, 60)]
+    const view = replay(M, 0, limit, SIDES)
+    expect(view.needsBull).toBe(true)
+    expect(view.legs[0].limit).toBe(true)
+    expect(view.legs[0].winner).toBeNull()
+    expect(view.turn).toBeNull()
+    // Ben hat mehr Rest, gewinnt aber das Ausbullen
+    const after = replay(M, 0, [...limit, v(1, 0, { d: 0, bull: true })], SIDES)
+    expect(after.legs[0].winner).toBe(1)
+    expect(after.legs[0].bull).toBe(true)
+    expect(after.legsWonTotal).toEqual([0, 1])
+    // Nächstes Leg beginnt die andere Seite, wieder bei 501
+    expect(after.current?.index).toBe(1)
+    expect(after.turn).toBe(1)
+    expect(after.remaining).toEqual([501, 501])
+    expect(after.needsBull).toBe(false)
+  })
+
+  it('alte Spiele ohne Bull-Wurf bleiben, wie sie waren: weniger Rest hat gewonnen', () => {
+    // Früher ging es nach dem Limit direkt mit dem nächsten Leg weiter
+    const old = [v(0, 100), v(1, 60), v(0, 100), v(1, 60), v(1, 140), v(0, 60)]
+    const view = replay(M, 0, old, SIDES)
     expect(view.legs[0].winner).toBe(0)
     expect(view.legs[0].limit).toBe(true)
+    expect(view.legs[0].bull).toBeUndefined()
     expect(view.legsWonTotal).toEqual([1, 0])
-    // Nächstes Leg beginnt die andere Seite, wieder bei 501
-    expect(view.current?.index).toBe(1)
-    expect(view.turn).toBe(1)
-    expect(view.remaining).toEqual([501, 501])
+    expect(view.remaining).toEqual([441, 361])
     expect(view.needsBull).toBe(false)
   })
 

@@ -1,11 +1,13 @@
-import { useEffect } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { matchSummary, todayIso } from '../lib/format'
 import { pickFeatured, summarize, untilLabel, type LiveMatch, type Overview } from '../lib/overview'
 import { useAllTournamentViews, useAuth } from '../store/StoreContext'
 import { Avatars, Progress, StatusPill } from '../ui/components'
+import { Flash } from '../ui/Flash'
 import { Icon } from '../ui/Icon'
 import { InstallHint } from '../ui/InstallHint'
+import { DeleteTournamentDialog } from './tournament/DeleteDialog'
 
 const WEEKDAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const MONTH = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ']
@@ -20,30 +22,19 @@ function dateParts(iso: string) {
   }
 }
 
-/** Kurze Meldung, die eine andere Seite mitgibt (z. B. „… ist gelöscht.“); verschwindet nach ein paar Sekunden. */
-function useFlash(): string {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const msg = (location.state as { toast?: string } | null)?.toast ?? ''
-  const path = location.pathname + location.search
-  useEffect(() => {
-    if (!msg) return
-    const timer = setTimeout(() => navigate(path, { replace: true, state: null }), 3200)
-    return () => clearTimeout(timer)
-  }, [msg, path, navigate])
-  return msg
-}
-
 export function TournamentsPage() {
   const views = useAllTournamentViews()
   const { canEdit } = useAuth()
-  const flash = useFlash()
+  const navigate = useNavigate()
+  const [deleting, setDeleting] = useState<string | null>(null)
 
   if (!views) return <div className="page-loading">Lade Turniere …</div>
 
   const today = todayIso()
   const list = views.map((tv) => summarize(tv, today))
   const settingsById = Object.fromEntries(views.map((tv) => [tv.t.id, tv.t.settings]))
+  const doomed = deleting ? views.find((tv) => tv.t.id === deleting) : undefined
+  const onDelete = canEdit ? (id: string) => setDeleting(id) : undefined
   const featured = pickFeatured(list)
   const rest = list.filter((o) => o !== featured)
   const liveCount = list.filter((o) => o.status === 'live').length
@@ -60,11 +51,7 @@ export function TournamentsPage() {
 
   return (
     <main className="page">
-      {flash && (
-        <div className="app-toast" role="status">
-          {flash}
-        </div>
-      )}
+      <Flash />
       <div className="page-head">
         <div>
           <h1 className="page-title">Turniere</h1>
@@ -78,7 +65,7 @@ export function TournamentsPage() {
 
       <InstallHint />
 
-      {featured && <Featured o={featured} format={matchSummary(settingsById[featured.id])} />}
+      {featured && <Featured o={featured} format={matchSummary(settingsById[featured.id])} onDelete={onDelete} />}
 
       {list.length === 0 && (
         <section className="empty">
@@ -99,16 +86,36 @@ export function TournamentsPage() {
           </div>
           <ul className="tlist">
             {rest.map((o) => (
-              <TournamentRow key={o.id} o={o} />
+              <TournamentRow key={o.id} o={o} onDelete={onDelete} />
             ))}
           </ul>
         </section>
+      )}
+
+      {doomed && (
+        <DeleteTournamentDialog
+          tv={doomed}
+          onClose={() => setDeleting(null)}
+          onTest={() => {
+            setDeleting(null)
+            navigate('/', { replace: true, state: { toast: `„${doomed.t.name}“ zählt jetzt nicht mehr für die Statistik.` } })
+          }}
+        />
       )}
     </main>
   )
 }
 
-function Featured({ o, format }: { o: Overview; format: string }) {
+/** Mülleimer neben einem Turnier (nur für Veranstalter) */
+function DeleteButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button type="button" className="tdel" onClick={onClick} aria-label={`${name} löschen`} title="Turnier löschen">
+      <Icon name="trash" size={19} />
+    </button>
+  )
+}
+
+function Featured({ o, format, onDelete }: { o: Overview; format: string; onDelete?: (id: string) => void }) {
   const d = dateParts(o.date)
   const live = o.status === 'live'
   return (
@@ -148,6 +155,7 @@ function Featured({ o, format }: { o: Overview; format: string }) {
                 Live-Übersicht
               </Link>
             )}
+            {onDelete && <DeleteButton name={o.name} onClick={() => onDelete(o.id)} />}
           </div>
         </div>
       </div>
@@ -198,7 +206,7 @@ function MiniMatch({ m }: { m: LiveMatch }) {
   )
 }
 
-function TournamentRow({ o }: { o: Overview }) {
+function TournamentRow({ o, onDelete }: { o: Overview; onDelete?: (id: string) => void }) {
   const d = dateParts(o.date)
   let info
   if (o.status === 'done' && o.winner) {
@@ -242,6 +250,7 @@ function TournamentRow({ o }: { o: Overview }) {
         </span>
         <Icon name="chev" size={20} className="tchev" />
       </Link>
+      {onDelete && <DeleteButton name={o.name} onClick={() => onDelete(o.id)} />}
     </li>
   )
 }

@@ -11,12 +11,12 @@ import { liveMatch, pairName, sideInfo, summarize, upNext, type SideInfo } from 
 import { recordTiles } from '../../lib/records'
 import { buildRoster } from '../../lib/players'
 import { matchResult, matchTag, qualifyMark, slotName } from '../../lib/schedule'
-import { buildTvStats, hasStarted, newRecords, recordMarks, titleNote, type RecordMarks, type RecordShow, type TvStats } from '../../lib/tv'
+import { buildTvStats, hasStarted, titleNote, type TvStats } from '../../lib/tv'
 import { useWakeLock } from '../../lib/wakeLock'
 import { useAllTournamentViews, usePlayers, useTournaments, useTournamentView } from '../../store/StoreContext'
 import { Icon } from '../../ui/Icon'
 import { LiveAvatars, LivePhoto } from './parts'
-import { PreStart, RECORD_SHOW_MS, RecordCard, SidePages, WinnerSide } from './TvSide'
+import { PreStart, SidePages, WinnerSide } from './TvSide'
 import './live.css'
 import { SyncBadge } from '../../ui/SyncBadge'
 
@@ -52,7 +52,7 @@ function layoutClass(boards: number): string {
   return 'lv-eight'
 }
 
-/** Bestwerte und Rekorde über alle Turniere (null, solange sie laden) */
+/** Bestwerte, Spieler von heute, Ruhmeshalle (null, solange sie laden) */
 function useTvStats(tv: TournamentView): TvStats | null {
   const views = useAllTournamentViews()
   const tournaments = useTournaments()
@@ -67,7 +67,7 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
   const clock = useClock()
   const awake = useAwake()
   const stats = useTvStats(tv)
-  const event = useLiveEvents(tv, stats)
+  const event = useLiveEvents(tv)
   const n = tv.boards.count
   const liveCount = tv.boards.slots.filter((s) => s.live).length
   const after = upNext(tv)
@@ -126,7 +126,7 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
       </main>
 
       <Controls id={t.id} />
-      {event && (event.record ? <RecordCard key={event.id} rec={event.record} /> : <Banner key={event.id} event={event} />)}
+      {event && <Banner key={event.id} event={event} />}
     </div>
   )
 }
@@ -227,7 +227,7 @@ function LiveBoard({ tv, slot, after }: { tv: TournamentView; slot: BoardSlot; a
   const avg = v ? ([sideAverage(v, 0), sideAverage(v, 1)] as const) : null
   // Darts-Limit: kurz vor Schluss die übrigen Aufnahmen zeigen, am Limit den Bull-Wurf
   const left = v && live ? visitsLeft(v) : null
-  const limitNote = v?.needsBull ? 'Darts-Limit · Bull-Wurf entscheidet' : left && turn !== null && left[turn] <= 3 ? `noch ${left[turn]} ${left[turn] === 1 ? 'Aufnahme' : 'Aufnahmen'} bis zum Limit` : ''
+  const limitNote = v?.needsBull ? 'Darts-Limit · jetzt wird ausgebullt' : left && turn !== null && left[turn] <= 3 ? `noch ${left[turn]} ${left[turn] === 1 ? 'Aufnahme' : 'Aufnahmen'} bis zum Limit` : ''
 
   return (
     <section className={live ? 'lvb is-live' : 'lvb is-next'} aria-label={`Board ${slot.board}: ${live ? info.label : 'als Nächstes'}`}>
@@ -577,13 +577,10 @@ function Banner({ event }: { event: LiveEvent }) {
   )
 }
 
-type ShownEvent = LiveEvent & { record?: RecordShow }
-
-/** Zeigt neue 180er, 100+, Checkouts, Spielenden und neue Rekorde nacheinander an. */
-function useLiveEvents(tv: TournamentView, stats: TvStats | null): ShownEvent | null {
+/** Zeigt neue 180er, 100+, Checkouts und Spielenden nacheinander an. */
+function useLiveEvents(tv: TournamentView): LiveEvent | null {
   const seen = useRef<Snapshot | null>(null)
-  const marks = useRef<RecordMarks | null>(null)
-  const [queue, setQueue] = useState<ShownEvent[]>([])
+  const [queue, setQueue] = useState<LiveEvent[]>([])
   useEffect(() => {
     const before = seen.current
     seen.current = snapshot(tv)
@@ -593,31 +590,11 @@ function useLiveEvents(tv: TournamentView, stats: TvStats | null): ShownEvent | 
     // nach dem Rendern einreihen; staut es sich, fallen zuerst ältere 100+ und kleine Checkouts weg
     setTimeout(() => setQueue((q) => trimQueue([...q, ...events.filter((e) => !q.some((x) => x.id === e.id))])))
   }, [tv])
-  // Neue Rekorde aller Zeiten: an den Bestwerten vom letzten Stand gemessen
-  useEffect(() => {
-    if (!stats) return
-    const before = marks.current
-    marks.current = recordMarks(stats, tv)
-    if (!before) return
-    const recs = newRecords(before, stats, tv)
-    if (!recs.length) return
-    const shown: ShownEvent[] = recs.map((r) => ({ id: r.id, kind: 'finish', big: r.value, title: r.title, sub: r.who, record: r }))
-    setTimeout(() =>
-      setQueue((q) => {
-        // Das High Finish zum selben Wurf nicht noch einmal extra zeigen
-        const finish = recs.find((r) => r.kind === 'finish')
-        const rest = q.filter((e) => !(finish && !e.record && (e.kind === 'finish' || e.kind === 'checkout') && e.big === finish.value) && !shown.some((x) => x.id === e.id))
-        return trimQueue([...rest, ...shown])
-      }),
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stats])
   const current = queue[0] ?? null
   const waiting = queue.length - 1
   useEffect(() => {
     if (!current) return
-    const ms = current.record ? RECORD_SHOW_MS : eventMs(current, waiting)
-    const timer = setTimeout(() => setQueue((q) => q.slice(1)), ms)
+    const timer = setTimeout(() => setQueue((q) => q.slice(1)), eventMs(current, waiting))
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current])

@@ -5,6 +5,7 @@ import { nameKey } from '../../domain/tournament'
 import { fmt2 } from '../../lib/format'
 import { playerSummaries, type PlayerSummary, type RosterEntry } from '../../lib/players'
 import { useAllTournamentViews, useAuth } from '../../store/StoreContext'
+import { Flash } from '../../ui/Flash'
 import { Icon } from '../../ui/Icon'
 import { PhotoImg } from '../../ui/photos'
 import { PlayerDialog } from './PlayerDialog'
@@ -52,6 +53,7 @@ export function PlayersPage() {
 
   return (
     <main className="pl-page">
+      <Flash />
       <div className="pl-top">
         <div className="pl-titles">
           <h1 className="pl-h1">Spieler</h1>

@@ -74,21 +74,12 @@ export function InputArea({
     const visit: Visit = { s: turn, p: playerId, ...v }
     const visits = [...state.visits, visit]
     const after = replay(s, state.startSide, visits, orders)
-    // Das laufende Leg ist das letzte in view.legs – hat es danach einen Sieger ohne Checkout, war es das Limit
-    const endedLeg = after.legs[view.legs.length - 1]
-    const limitWinner = !visit.c && endedLeg?.limit && endedLeg.winner !== null ? endedLeg.winner : null
     if (visit.c) {
       if (after.finished) notify(`${parts[turn].name} ${team ? 'gewinnen' : 'gewinnt'} das Spiel!`, 'good')
       else if (after.setsWon[turn] > view.setsWon[turn]) notify(`${parts[turn].name} ${team ? 'holen' : 'holt'} den Satz!`, 'good')
       else notify(team ? `${thrower} checkt ${visit.pts} – Leg für ${parts[turn].name}` : `${thrower} checkt ${visit.pts} und holt das Leg`, 'good')
-    } else if (after.needsBull) notify('Darts-Limit erreicht – gleicher Rest: Bull-Wurf!', 'info')
-    else if (limitWinner !== null) {
-      const name = parts[limitWinner].name
-      const plural = parts[limitWinner].playerIds.length > 1
-      if (after.finished) notify(`Darts-Limit – weniger Rest: ${name} ${plural ? 'gewinnen' : 'gewinnt'} das Spiel!`, 'good')
-      else if (after.setsWon[limitWinner] > view.setsWon[limitWinner]) notify(`Darts-Limit – weniger Rest: ${name} ${plural ? 'holen' : 'holt'} den Satz!`, 'good')
-      else notify(`Darts-Limit erreicht – Leg für ${name} (weniger Rest)`, 'good')
-    } else if (visit.b) notify(`Überworfen – ${thrower} bleibt auf ${rem}`, 'bad')
+    } else if (after.needsBull) notify('Darts-Limit erreicht – jetzt wird ausgebullt!', 'info')
+    else if (visit.b) notify(`Überworfen – ${thrower} bleibt auf ${rem}`, 'bad')
     else if (visit.pts === 180) notify('One hundred and eighty!', 'good')
     setInput('')
     setPrompt(null)
@@ -185,10 +176,11 @@ export function InputArea({
         <section className="mbull" aria-labelledby="bull-title">
           <p className="meyebrow">Darts-Limit erreicht · {s.maxDarts} Darts pro Seite</p>
           <h2 id="bull-title" className="mdialog-title">
-            Gleicher Rest – Bull-Wurf
+            Ausbullen
           </h2>
           <p className="mdialog-text">
-            Beide stehen auf {view.remaining[0]}. Jede Seite wirft einen Dart aufs Bull – wer näher dran ist, gewinnt das Leg. Wer hat gewonnen?
+            {view.remaining[0] === view.remaining[1] ? `Beide stehen auf ${view.remaining[0]}.` : `Rest ${view.remaining[0]} : ${view.remaining[1]} – das zählt jetzt nicht mehr.`} Jede Seite wirft einen Dart aufs
+            Bull – wer näher dran ist, gewinnt das Leg. Wer hat gewonnen?
           </p>
           <div className="mbull-opts">
             {([0, 1] as Side[]).map((side) => (
@@ -576,7 +568,7 @@ export function LegHistory({ view, parts, names, startScore }: { view: MatchView
         <p className="mhist-empty">
           {prev && last
             ? prev.limit && prev.winner !== null
-              ? `Leg ${prev.index + 1} ging an ${parts[prev.winner].name} – Darts-Limit, ${prev.bull ? 'Bull-Wurf gewonnen' : 'weniger Rest'}.`
+              ? `Leg ${prev.index + 1} ging an ${parts[prev.winner].name} – Darts-Limit, ${prev.bull ? 'ausgebullt' : 'weniger Rest'}.`
               : `Leg ${prev.index + 1} ging an ${parts[last.s].name} – ${names[last.p] ?? parts[last.s].name} hat ${last.pts} gecheckt.`
             : 'Noch keine Aufnahme in diesem Leg.'}
         </p>

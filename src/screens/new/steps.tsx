@@ -585,7 +585,7 @@ export function StepRules({
           </ControlRow>
           <ControlRow
             label="Darts pro Leg"
-            note={s.match.maxDarts ? `höchstens ${s.match.maxDarts} pro Seite (${s.match.maxDarts / 3} Aufnahmen) – dann gewinnt weniger Rest, bei Gleichstand ein Bull-Wurf` : 'ohne Limit – bis einer auscheckt'}
+            note={s.match.maxDarts ? `höchstens ${s.match.maxDarts} pro Seite (${s.match.maxDarts / 3} Aufnahmen) – dann wird ausgebullt` : 'ohne Limit – bis einer auscheckt'}
           >
             <Segmented
               label="Darts pro Leg"

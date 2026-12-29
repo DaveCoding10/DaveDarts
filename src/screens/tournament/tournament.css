@@ -10,31 +10,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 330px;
   gap: 24px;
-  align-items: end;
-}
-
-.thead-top {
-  display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-}
-
-.thead-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--edge);
-}
-
-.thead-phase {
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .thead-title {
-  margin-top: 10px;
+  margin: 0;
   font-family: var(--head);
   font-weight: 700;
   font-style: italic;
@@ -42,10 +22,6 @@
   line-height: 1.05;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-}
-
-.thead .meta-row {
-  margin-top: 10px;
 }
 
 .thead-side {
@@ -1294,67 +1270,4 @@
   .sec-note {
     display: none;
   }
-}
-
-/* ------------------------------------------------------------------ Turnier löschen */
-
-.dlg-delete {
-  width: min(560px, 100%);
-}
-
-.td-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px 20px 20px;
-}
-
-.td-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0 0 0 18px;
-  color: var(--soft);
-  line-height: 1.45;
-}
-
-.td-final {
-  color: var(--danger);
-  font-weight: 600;
-}
-
-.td-alt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--deep);
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--gold);
-}
-
-.td-alt p {
-  margin: 0;
-  color: var(--soft);
-  line-height: 1.45;
-}
-
-.td-alt strong {
-  color: #fff;
-}
-
-.td-foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-.td-alt .btn {
-  max-width: 100%;
-  white-space: normal;
-  height: auto;
-  min-height: 44px;
 }
