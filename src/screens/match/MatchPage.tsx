@@ -14,6 +14,7 @@ import { InputArea, LegHistory } from './InputArea'
 import { Scoreboard } from './Scoreboard'
 import { StartScreen } from './StartScreen'
 import './match.css'
+import { SyncBadge } from '../../ui/SyncBadge'
 
 export interface Toast {
   text: string
@@ -202,6 +203,7 @@ function Frame({
           </h1>
         </div>
         <div className="mhead-right">
+          <SyncBadge long />
           {rules && <span className="mrules">{rules}</span>}
           {leg && <span className="mleg">{leg}</span>}
           {live && (

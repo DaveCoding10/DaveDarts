@@ -18,6 +18,7 @@ import { Icon } from '../../ui/Icon'
 import { LiveAvatars, LivePhoto } from './parts'
 import { PreStart, RECORD_SHOW_MS, RecordCard, SidePages, WinnerSide } from './TvSide'
 import './live.css'
+import { SyncBadge } from '../../ui/SyncBadge'
 
 /**
  * Live-Übersicht für den Fernseher (Entwurf „B1 · Paarung“): oben Turnier,
@@ -91,6 +92,7 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
           </div>
         </div>
         <div className="lv-head-right">
+          <SyncBadge />
           <div className="lv-brand">
             <span className="lv-brand-name">DaveDarts</span>
             <span>{info}</span>

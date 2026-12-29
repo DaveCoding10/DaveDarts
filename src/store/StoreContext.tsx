@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { deriveTournament, type TournamentView } from '../domain/tournament'
 import type { ID, MatchState, RosterPlayer, Tournament } from '../domain/types'
 import { firebaseConfig } from '../firebase-config'
 import { createLocalStore } from './localStore'
-import type { AuthUser, Store } from './types'
+import { IDLE_SYNC, type AuthUser, type Store, type SyncState } from './types'
 
 let storePromise: Promise<Store> | null = null
 
@@ -119,4 +119,22 @@ export function useAllTournamentViews(): TournamentView[] | undefined {
       .map((t) => deriveTournament(t, all[t.id] ?? {}))
       .sort((a, b) => b.t.date.localeCompare(a.t.date) || b.t.createdAt - a.t.createdAt)
   }, [list, all])
+}
+
+const onOnline = (cb: () => void) => {
+  window.addEventListener('online', cb)
+  window.addEventListener('offline', cb)
+  return () => {
+    window.removeEventListener('online', cb)
+    window.removeEventListener('offline', cb)
+  }
+}
+
+/** Internet da? Und wartet noch etwas auf die Übertragung? (nur mit Firebase von Bedeutung) */
+export function useSync(): SyncState & { online: boolean; live: boolean } {
+  const store = useStore()
+  const online = useSyncExternalStore(onOnline, () => navigator.onLine, () => true)
+  const [sync, setSync] = useState<SyncState>(IDLE_SYNC)
+  useEffect(() => store.subscribeSync(setSync), [store])
+  return { ...sync, online, live: store.kind === 'firebase' }
 }

@@ -88,8 +88,10 @@
   font-size: 15px;
 }
 
-.pl-photo.is-add:hover {
-  border-color: var(--gold);
+@media (hover: hover) {
+  .pl-photo.is-add:hover {
+    border-color: var(--gold);
+  }
 }
 
 .pl-photo.is-add small {
@@ -261,8 +263,10 @@
   text-decoration: none;
 }
 
-.pcard-link:hover {
-  border-color: var(--edge);
+@media (hover: hover) {
+  .pcard-link:hover {
+    border-color: var(--edge);
+  }
 }
 
 .pcard-link:focus-visible {
@@ -414,13 +418,17 @@
   color: var(--gold);
 }
 
-.pcard-cam:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .pcard-cam:hover {
+    color: #ffffff;
+  }
 }
 
 
-.pcard:has(.pcard-cam:hover) .pcard-photo {
-  border-color: var(--gold);
+@media (hover: hover) {
+  .pcard:has(.pcard-cam:hover) .pcard-photo {
+    border-color: var(--gold);
+  }
 }
 
 .pcard-cam:focus-visible {
@@ -451,8 +459,10 @@
   color: var(--gold);
 }
 
-.pcard-add button:hover {
-  border-color: var(--gold);
+@media (hover: hover) {
+  .pcard-add button:hover {
+    border-color: var(--gold);
+  }
 }
 
 .pl-empty {
@@ -537,9 +547,11 @@
   color: var(--soft);
 }
 
-.pd-icon:hover:not(:disabled) {
-  border-color: var(--soft);
-  color: #ffffff;
+@media (hover: hover) {
+  .pd-icon:hover:not(:disabled) {
+    border-color: var(--soft);
+    color: #ffffff;
+  }
 }
 
 .pd-icon.is-gold {
@@ -636,8 +648,10 @@
   font-size: 13px;
 }
 
-.pd-link:hover {
-  color: var(--danger);
+@media (hover: hover) {
+  .pd-link:hover {
+    color: var(--danger);
+  }
 }
 
 .pd-remove {
@@ -889,8 +903,10 @@
   color: var(--soft);
 }
 
-.ps-close:hover {
-  border-color: var(--soft);
+@media (hover: hover) {
+  .ps-close:hover {
+    border-color: var(--soft);
+  }
 }
 
 .ps-title {
@@ -990,8 +1006,10 @@
   text-align: left;
 }
 
-.ps-row:hover {
-  background: var(--raised);
+@media (hover: hover) {
+  .ps-row:hover {
+    background: var(--raised);
+  }
 }
 
 .ps-row.is-now {
@@ -1345,8 +1363,10 @@
   color: var(--soft);
 }
 
-.ps-again:hover {
-  color: var(--gold);
+@media (hover: hover) {
+  .ps-again:hover {
+    color: var(--gold);
+  }
 }
 
 .ps-pv-label {
@@ -1645,8 +1665,10 @@
   text-decoration: none;
 }
 
-.pf-back:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .pf-back:hover {
+    color: #ffffff;
+  }
 }
 
 .pf-tools {
@@ -2095,8 +2117,10 @@
   text-decoration: none;
 }
 
-.pf-table tbody th a:hover {
-  color: var(--gold);
+@media (hover: hover) {
+  .pf-table tbody th a:hover {
+    color: var(--gold);
+  }
 }
 
 .pf-table .is-num {

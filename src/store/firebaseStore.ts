@@ -14,7 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import type { ID, MatchState, RosterPlayer, Tournament } from '../domain/types'
-import type { Store } from './types'
+import { IDLE_SYNC, type Store, type SyncState } from './types'
 
 /**
  * Live-Speicher über Firebase Firestore. Alle Geräte sehen Änderungen sofort.
@@ -32,6 +32,28 @@ export function createFirebaseStore(config: FirebaseOptions): Store {
   const mCol = (tid: ID) => collection(db, 'tournaments', tid, 'matches')
   const pCol = collection(db, 'players')
   const onError = (e: Error) => console.error('Firestore:', e)
+
+  // Schreibvorgänge zählen: Firestore meldet erst Erfolg, wenn der Server sie hat.
+  // Ohne Internet bleiben sie lokal gespeichert und werden später nachgeschickt.
+  let sync: SyncState = IDLE_SYNC
+  const started: number[] = []
+  const syncSubs = new Set<(s: SyncState) => void>()
+  const emit = (next: SyncState) => {
+    sync = next
+    syncSubs.forEach((f) => f(sync))
+  }
+  const track = async <T>(p: Promise<T>): Promise<T> => {
+    const at = Date.now()
+    started.push(at)
+    emit({ ...sync, pending: started.length, since: started[0] })
+    try {
+      return await p
+    } finally {
+      started.splice(started.indexOf(at), 1)
+      const now = Date.now()
+      emit(started.length ? { ...sync, pending: started.length, since: started[0] } : { pending: 0, since: null, settledAt: now, waited: sync.since ? now - sync.since : 0 })
+    }
+  }
 
   return {
     kind: 'firebase',
@@ -59,17 +81,17 @@ export function createFirebaseStore(config: FirebaseOptions): Store {
         onError,
       ),
     async saveTournament(t) {
-      await setDoc(doc(tCol, t.id), t)
+      await track(setDoc(doc(tCol, t.id), t))
     },
     async deleteTournament(id) {
       const snap = await getDocs(mCol(id))
       const batch = writeBatch(db)
       snap.docs.forEach((d) => batch.delete(d.ref))
-      await batch.commit()
-      await deleteDoc(doc(tCol, id))
+      await track(batch.commit())
+      await track(deleteDoc(doc(tCol, id)))
     },
     async saveMatch(m) {
-      await setDoc(doc(mCol(m.tid), m.id), m)
+      await track(setDoc(doc(mCol(m.tid), m.id), m))
     },
     async setMatchBoards(tid, changes) {
       // nur das Board-Feld schreiben, damit parallel eingetragene Würfe nicht überschrieben werden;
@@ -77,7 +99,7 @@ export function createFirebaseStore(config: FirebaseOptions): Store {
       const batch = writeBatch(db)
       const now = Date.now()
       for (const { matchId, board } of changes) batch.set(doc(mCol(tid), matchId), { id: matchId, tid, board, updatedAt: now }, { merge: true })
-      await batch.commit()
+      await track(batch.commit())
     },
     subscribePlayers: (cb) =>
       onSnapshot(
@@ -89,10 +111,15 @@ export function createFirebaseStore(config: FirebaseOptions): Store {
         },
       ),
     async savePlayer(p) {
-      await setDoc(doc(pCol, p.id), p)
+      await track(setDoc(doc(pCol, p.id), p))
     },
     async deletePlayer(id) {
-      await deleteDoc(doc(pCol, id))
+      await track(deleteDoc(doc(pCol, id)))
+    },
+    subscribeSync: (cb) => {
+      syncSubs.add(cb)
+      cb(sync)
+      return () => syncSubs.delete(cb)
     },
     subscribeAuth: (cb) => onAuthStateChanged(auth, (u) => cb(u ? { email: u.email ?? '' } : null)),
     async signIn(email, password) {

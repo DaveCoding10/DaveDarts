@@ -1,5 +1,5 @@
 import type { ID, MatchState, RosterPlayer, Tournament } from '../domain/types'
-import type { Store } from './types'
+import { IDLE_SYNC, type Store } from './types'
 
 const T_KEY = 'dartturnier:tournaments'
 const M_KEY = (tid: ID) => `dartturnier:matches:${tid}`
@@ -44,6 +44,10 @@ export function createLocalStore(): Store {
 
   return {
     kind: 'local',
+    subscribeSync: (cb) => {
+      cb(IDLE_SYNC)
+      return () => {}
+    },
     requiresLogin: false,
     subscribeTournaments: (cb) => listen(() => cb(Object.values(tournaments()))),
     subscribeTournament: (id, cb) => listen(() => cb(tournaments()[id] ?? null)),

@@ -51,8 +51,10 @@
   color: var(--muted);
 }
 
-.mback:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .mback:hover {
+    color: #ffffff;
+  }
 }
 
 .mhead-sep {
@@ -1618,8 +1620,10 @@
   color: var(--soft);
 }
 
-.mend-back:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .mend-back:hover {
+    color: #ffffff;
+  }
 }
 
 /* ------------------------------------------------------------------ Bildschirmgrößen */

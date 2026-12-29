@@ -71,8 +71,10 @@
   color: var(--soft);
 }
 
-.dlg-close:hover {
-  border-color: var(--soft);
+@media (hover: hover) {
+  .dlg-close:hover {
+    border-color: var(--soft);
+  }
 }
 
 @media (max-width: 760px) {

@@ -5,6 +5,7 @@ import { pickFeatured, summarize, untilLabel, type LiveMatch, type Overview } fr
 import { useAllTournamentViews, useAuth } from '../store/StoreContext'
 import { Avatars, Progress, StatusPill } from '../ui/components'
 import { Icon } from '../ui/Icon'
+import { InstallHint } from '../ui/InstallHint'
 
 const WEEKDAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const MONTH = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ']
@@ -74,6 +75,8 @@ export function TournamentsPage() {
           Neues Turnier
         </Link>
       </div>
+
+      <InstallHint />
 
       {featured && <Featured o={featured} format={matchSummary(settingsById[featured.id])} />}
 

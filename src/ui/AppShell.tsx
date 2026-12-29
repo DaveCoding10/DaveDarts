@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../store/StoreContext'
 import { Icon } from './Icon'
 import { Logo } from './Logo'
+import { SyncBadge } from './SyncBadge'
 
 /** Kurzer Anzeigename aus der E-Mail-Adresse */
 const shortName = (email: string) => email.split('@')[0]
@@ -25,17 +26,20 @@ export function AppShell() {
             <NavLink to="/spieler">Spieler</NavLink>
           </nav>
         </div>
-        {user ? (
-          <Link to="/anmelden" className="login-btn is-user" title={`Angemeldet als ${user.email}`}>
-            <Icon name="user" />
-            <span className="login-label">{shortName(user.email)}</span>
-          </Link>
-        ) : (
-          <Link to="/anmelden" className="login-btn">
-            <Icon name="user" />
-            <span className="login-label">Anmelden</span>
-          </Link>
-        )}
+        <div className="topbar-right">
+          <SyncBadge />
+          {user ? (
+            <Link to="/anmelden" className="login-btn is-user" title={`Angemeldet als ${user.email}`}>
+              <Icon name="user" />
+              <span className="login-label">{shortName(user.email)}</span>
+            </Link>
+          ) : (
+            <Link to="/anmelden" className="login-btn">
+              <Icon name="user" />
+              <span className="login-label">Anmelden</span>
+            </Link>
+          )}
+        </div>
       </header>
       <Outlet />
     </>

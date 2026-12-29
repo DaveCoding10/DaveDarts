@@ -106,6 +106,13 @@ button {
   border-bottom: 1px solid var(--line);
 }
 
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .topbar-left {
   display: flex;
   align-items: center;
@@ -153,8 +160,10 @@ button {
   white-space: nowrap;
 }
 
-.mainnav a:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .mainnav a:hover {
+    color: #ffffff;
+  }
 }
 
 .mainnav a.active {
@@ -184,9 +193,11 @@ button {
   white-space: nowrap;
 }
 
-.login-btn:hover {
-  background: var(--gold);
-  color: var(--ink);
+@media (hover: hover) {
+  .login-btn:hover {
+    background: var(--gold);
+    color: var(--ink);
+  }
 }
 
 .login-btn.is-user {
@@ -200,9 +211,11 @@ button {
   color: var(--gold);
 }
 
-.login-btn.is-user:hover {
-  background: var(--raised);
-  color: #ffffff;
+@media (hover: hover) {
+  .login-btn.is-user:hover {
+    background: var(--raised);
+    color: #ffffff;
+  }
 }
 
 .login-label {
@@ -312,8 +325,10 @@ button {
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }
 
-.btn-primary:hover {
-  background: #ffd659;
+@media (hover: hover) {
+  .btn-primary:hover {
+    background: #ffd659;
+  }
 }
 
 /* Die Umrandung würde vom Anschnitt abgeschnitten – daher innen */
@@ -334,8 +349,10 @@ button {
   color: var(--soft);
 }
 
-.btn-outline:hover {
-  border-color: var(--soft);
+@media (hover: hover) {
+  .btn-outline:hover {
+    border-color: var(--soft);
+  }
 }
 
 .btn-small {
@@ -380,8 +397,10 @@ button {
   color: var(--muted);
 }
 
-.backlink:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .backlink:hover {
+    color: #ffffff;
+  }
 }
 
 /* ------------------------------------------------------------------ Auswahlchips */
@@ -406,8 +425,10 @@ button {
   white-space: nowrap;
 }
 
-.chip:hover {
-  border-color: var(--edge);
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--edge);
+  }
 }
 
 .chip.is-on {
@@ -841,13 +862,17 @@ button {
   border: 1px solid var(--line);
 }
 
-.trow:hover {
-  border-color: var(--edge);
-  background: #0e1730;
+@media (hover: hover) {
+  .trow:hover {
+    border-color: var(--edge);
+    background: #0e1730;
+  }
 }
 
-.trow:hover .tchev {
-  color: var(--gold);
+@media (hover: hover) {
+  .trow:hover .tchev {
+    color: var(--gold);
+  }
 }
 
 .trow:focus-visible {
@@ -1051,6 +1076,66 @@ button {
 .error {
   color: var(--danger);
   font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ Touch (iPad, Handy) */
+
+/* Langer Druck auf ein Foto öffnet kein „Bild sichern“-Menü */
+img {
+  -webkit-touch-callout: none;
+}
+
+/* Kein Doppeltipp-Zoom auf Knöpfen; langer Druck markiert keinen Text */
+button,
+a,
+label,
+summary {
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (pointer: coarse) {
+  /* Safari zoomt beim Antippen in Textfelder unter 16px hinein */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Kleine Knöpfe (z. B. „Starten“ am Board) etwas höher */
+  .btn-mini {
+    height: 38px;
+  }
+
+  /* Textlinks: größere Tippfläche, ohne dass sich etwas verschiebt („html“ geht vor die Regeln der Seiten) */
+  html .backlink,
+  html .morelink,
+  html .wiz-discard,
+  html .st-link,
+  html .pf-table tbody th a {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    margin-top: -10px;
+    margin-bottom: -10px;
+  }
+
+  html .pf-table tbody th a {
+    display: inline-block;
+  }
+}
+
+/* Ohne Maus gibt es kein Hover: dafür sieht man beim Antippen, dass etwas passiert */
+@media (hover: none) {
+  .btn:active:not(:disabled),
+  .chip:active,
+  .seg-opt:active,
+  .stepper-btn:active:not(:disabled) {
+    filter: brightness(1.25);
+  }
 }
 
 /* Kurze Meldung oben (z. B. „… ist gelöscht.“) */
@@ -1271,8 +1356,10 @@ button {
   white-space: nowrap;
 }
 
-.seg-opt:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .seg-opt:hover {
+    color: #ffffff;
+  }
 }
 
 .seg-opt.is-on {
@@ -1310,9 +1397,11 @@ button {
   color: var(--soft);
 }
 
-.stepper-btn:hover:not(:disabled) {
-  background: var(--hi);
-  color: #ffffff;
+@media (hover: hover) {
+  .stepper-btn:hover:not(:disabled) {
+    background: var(--hi);
+    color: #ffffff;
+  }
 }
 
 .stepper-btn:disabled {
@@ -1401,4 +1490,104 @@ button {
   color: var(--muted);
   overflow-wrap: break-word;
   hyphens: auto;
+}
+
+/* ------------------------------------------------------------------ Übertragung (Offline-Anzeige) */
+
+.sync-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--edge);
+  background: var(--deep);
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sync-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sync-short {
+  display: none;
+}
+
+/* Schmal (Handy): nur das kurze Wort */
+@media (max-width: 760px) {
+  .sync-long {
+    display: none;
+  }
+
+  .sync-short {
+    display: inline;
+  }
+}
+
+.sync-badge.is-off {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.sync-badge.is-slow .icon {
+  color: var(--gold);
+}
+
+.sync-badge.is-done {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* ------------------------------------------------------------------ Tipp: als App installieren */
+
+.install-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  background: var(--deep);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+}
+
+.install-hint > .icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--gold);
+}
+
+.install-hint p {
+  flex: 1;
+  margin: 0;
+  color: var(--soft);
+  line-height: 1.45;
+}
+
+.install-hint strong {
+  color: #ffffff;
+}
+
+.install-share {
+  white-space: nowrap;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.install-close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: -6px -4px -6px 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
 }

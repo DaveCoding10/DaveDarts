@@ -112,8 +112,10 @@
   cursor: pointer;
 }
 
-.st-link:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .st-link:hover {
+    text-decoration: underline;
+  }
 }
 
 .st-hint {
@@ -223,8 +225,10 @@
   color: inherit;
 }
 
-.st-champ-link:hover .st-champ-names {
-  color: var(--gold);
+@media (hover: hover) {
+  .st-champ-link:hover .st-champ-names {
+    color: var(--gold);
+  }
 }
 
 .st-champ-link:focus-visible {
@@ -376,8 +380,10 @@ li.st-champ.is-next:not(:has(a)) {
   cursor: pointer;
 }
 
-.st-rec:hover {
-  border-color: var(--edge);
+@media (hover: hover) {
+  .st-rec:hover {
+    border-color: var(--edge);
+  }
 }
 
 .st-rec:focus-visible {
@@ -481,8 +487,10 @@ li.st-champ.is-next:not(:has(a)) {
   color: inherit;
 }
 
-a.st-top-in:hover .st-top-name {
-  color: var(--gold);
+@media (hover: hover) {
+  a.st-top-in:hover .st-top-name {
+    color: var(--gold);
+  }
 }
 
 a.st-top-in:focus-visible {
@@ -637,8 +645,10 @@ a.st-top-in:focus-visible {
   color: inherit;
 }
 
-a.st-best-in:hover strong {
-  color: var(--gold);
+@media (hover: hover) {
+  a.st-best-in:hover strong {
+    color: var(--gold);
+  }
 }
 
 a.st-best-in:focus-visible {
@@ -811,8 +821,10 @@ a.st-best-in:focus-visible {
   color: inherit;
 }
 
-.st-table-who a:hover {
-  color: var(--gold);
+@media (hover: hover) {
+  .st-table-who a:hover {
+    color: var(--gold);
+  }
 }
 
 .st-table td.is-sorted {

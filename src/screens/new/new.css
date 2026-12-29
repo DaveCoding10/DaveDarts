@@ -82,8 +82,10 @@
   color: #ffffff;
 }
 
-.wiz-step.is-done button:hover {
-  background: var(--hi);
+@media (hover: hover) {
+  .wiz-step.is-done button:hover {
+    background: var(--hi);
+  }
 }
 
 .wiz-step.is-current button {
@@ -249,8 +251,10 @@
   text-underline-offset: 2px;
 }
 
-.wiz-discard:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .wiz-discard:hover {
+    color: #ffffff;
+  }
 }
 
 .wiz-next {
@@ -293,8 +297,10 @@
   text-align: left;
 }
 
-.choice:hover {
-  border-color: var(--edge);
+@media (hover: hover) {
+  .choice:hover {
+    border-color: var(--edge);
+  }
 }
 
 .choice.is-on {
@@ -441,8 +447,10 @@
   border: 1px solid var(--line);
 }
 
-.ptile:hover {
-  border-color: var(--edge);
+@media (hover: hover) {
+  .ptile:hover {
+    border-color: var(--edge);
+  }
 }
 
 .ptile .photo {
@@ -784,9 +792,11 @@
   color: var(--soft);
 }
 
-.draw-icon-btn:hover {
-  border-color: var(--soft);
-  color: #ffffff;
+@media (hover: hover) {
+  .draw-icon-btn:hover {
+    border-color: var(--soft);
+    color: #ffffff;
+  }
 }
 
 .draw-body {
@@ -1486,8 +1496,10 @@
   color: var(--gold);
 }
 
-.ptiles.is-pairing .ptile:not(:disabled):hover {
-  border-color: var(--gold);
+@media (hover: hover) {
+  .ptiles.is-pairing .ptile:not(:disabled):hover {
+    border-color: var(--gold);
+  }
 }
 
 .ptile:disabled {
@@ -1587,8 +1599,10 @@
   cursor: pointer;
 }
 
-.fixed-remove:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .fixed-remove:hover {
+    color: #ffffff;
+  }
 }
 
 .fixed-box .field-note {

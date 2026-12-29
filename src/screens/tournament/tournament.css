@@ -89,8 +89,10 @@
   white-space: nowrap;
 }
 
-.ttabs a:hover {
-  color: #ffffff;
+@media (hover: hover) {
+  .ttabs a:hover {
+    color: #ffffff;
+  }
 }
 
 .ttabs a.active {
@@ -182,8 +184,10 @@
   white-space: nowrap;
 }
 
-.morelink:hover {
-  color: #ffd659;
+@media (hover: hover) {
+  .morelink:hover {
+    color: #ffd659;
+  }
 }
 
 /* Board-Karte im Paarungs-Look */
