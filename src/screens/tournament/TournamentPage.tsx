@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Route, Routes, useParams } from 'react-router-dom'
 import type { TournamentView } from '../../domain/tournament'
 import { dateDe, matchSummary, todayIso } from '../../lib/format'
@@ -6,7 +7,9 @@ import { useAuth, useTournamentView } from '../../store/StoreContext'
 import { Progress, StatusPill } from '../../ui/components'
 import { Icon } from '../../ui/Icon'
 import { ComingSoon } from '../ComingSoon'
+import { useToast } from '../players/hooks'
 import { BracketTab } from './BracketTab'
+import { DeleteTournamentDialog } from './DeleteDialog'
 import { GroupsTab } from './GroupsTab'
 import { OverviewTab } from './OverviewTab'
 import { ScheduleTab } from './ScheduleTab'
@@ -33,7 +36,7 @@ function tabsFor(tv: TournamentView): Tab[] {
   return tabs
 }
 
-function Head({ tv }: { tv: TournamentView }) {
+function Head({ tv, onDelete }: { tv: TournamentView; onDelete: (() => void) | null }) {
   const o = summarize(tv, todayIso())
   const phase =
     o.status === 'planned' ? `${dateDe(o.date, true)} · ${untilLabel(o.daysUntil)}` : o.status === 'done' ? (o.winner ? `Sieger: ${o.winner.name}` : '') : o.phase
@@ -68,12 +71,20 @@ function Head({ tv }: { tv: TournamentView }) {
       </div>
       <div className="thead-side">
         {o.total > 0 && <Progress done={o.done} total={o.total} label="Turnierfortschritt" />}
-        {o.status !== 'done' && (
+        {(o.status !== 'done' || onDelete) && (
           <div className="thead-actions">
-            <Link to={`/turnier/${tv.t.id}/live`} className="btn btn-outline btn-medium">
-              <Icon name="tv" size={19} />
-              Live-Übersicht
-            </Link>
+            {o.status !== 'done' && (
+              <Link to={`/turnier/${tv.t.id}/live`} className="btn btn-outline btn-medium">
+                <Icon name="tv" size={19} />
+                Live-Übersicht
+              </Link>
+            )}
+            {onDelete && (
+              <button type="button" className="btn btn-outline btn-medium thead-delete" onClick={onDelete}>
+                <Icon name="trash" size={18} />
+                Löschen
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -85,6 +96,8 @@ export function TournamentPage() {
   const { id = '' } = useParams()
   const { tv } = useTournamentView(id)
   const { canEdit } = useAuth()
+  const [deleting, setDeleting] = useState(false)
+  const [toast, showToast] = useToast()
 
   if (tv === undefined) return <div className="page-loading">Lade Turnier …</div>
   if (tv === null) return <ComingSoon title="Turnier nicht gefunden" text="Dieses Turnier gibt es nicht (mehr)." />
@@ -92,7 +105,7 @@ export function TournamentPage() {
   const base = `/turnier/${tv.t.id}`
   return (
     <main className="page tpage">
-      <Head tv={tv} />
+      <Head tv={tv} onDelete={canEdit ? () => setDeleting(true) : null} />
       <nav className="ttabs" aria-label="Turnierbereiche">
         {tabsFor(tv).map((tab) => (
           <NavLink key={tab.path} to={tab.path ? `${base}/${tab.path}` : base} end>
@@ -109,6 +122,21 @@ export function TournamentPage() {
         <Route path="statistik" element={<StatsTab tv={tv} />} />
         <Route path="*" element={<p className="muted">Diesen Bereich gibt es nicht.</p>} />
       </Routes>
+      {deleting && (
+        <DeleteTournamentDialog
+          tv={tv}
+          onClose={() => setDeleting(false)}
+          onTest={() => {
+            setDeleting(false)
+            showToast('Zählt jetzt nicht mehr für die Statistik.')
+          }}
+        />
+      )}
+      {toast && (
+        <div className="app-toast" role="status">
+          {toast}
+        </div>
+      )}
     </main>
   )
 }

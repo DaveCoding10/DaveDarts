@@ -26,7 +26,8 @@ export function Dialog({
   })
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
-    const first = ref.current?.querySelector<HTMLElement>('[data-autofocus], input:not([type=file]), button:not(.dlg-close)')
+    // data-autofocus geht vor (z. B. „Abbrechen“ in einer Sicherheitsabfrage)
+    const first = ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current?.querySelector<HTMLElement>('input:not([type=file]), button:not(.dlg-close)')
     ;(first ?? ref.current)?.focus()
     // Nur das oberste Fenster reagiert auf Escape (z. B. Zuschneiden über dem Profil)
     const token = {}

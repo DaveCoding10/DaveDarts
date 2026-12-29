@@ -1053,6 +1053,33 @@ button {
   font-weight: 600;
 }
 
+/* Kurze Meldung oben (z. B. „… ist gelöscht.“) */
+.app-toast {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
+  transform: translateX(-50%);
+  background: var(--hi);
+  border-left: 4px solid var(--gold);
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+/* Zerstörerische Knöpfe (Löschen) */
+.btn-outline.is-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-primary.is-danger {
+  background: var(--danger);
+  color: var(--ink);
+}
+
 /* ------------------------------------------------------------------ Hinweis auf neue Version */
 
 .update-banner {

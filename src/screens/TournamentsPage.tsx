@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { matchSummary, todayIso } from '../lib/format'
 import { pickFeatured, summarize, untilLabel, type LiveMatch, type Overview } from '../lib/overview'
 import { useAllTournamentViews, useAuth } from '../store/StoreContext'
@@ -18,9 +19,24 @@ function dateParts(iso: string) {
   }
 }
 
+/** Kurze Meldung, die eine andere Seite mitgibt (z. B. „… ist gelöscht.“); verschwindet nach ein paar Sekunden. */
+function useFlash(): string {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const msg = (location.state as { toast?: string } | null)?.toast ?? ''
+  const path = location.pathname + location.search
+  useEffect(() => {
+    if (!msg) return
+    const timer = setTimeout(() => navigate(path, { replace: true, state: null }), 3200)
+    return () => clearTimeout(timer)
+  }, [msg, path, navigate])
+  return msg
+}
+
 export function TournamentsPage() {
   const views = useAllTournamentViews()
   const { canEdit } = useAuth()
+  const flash = useFlash()
 
   if (!views) return <div className="page-loading">Lade Turniere …</div>
 
@@ -43,6 +59,11 @@ export function TournamentsPage() {
 
   return (
     <main className="page">
+      {flash && (
+        <div className="app-toast" role="status">
+          {flash}
+        </div>
+      )}
       <div className="page-head">
         <div>
           <h1 className="page-title">Turniere</h1>

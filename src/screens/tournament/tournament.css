@@ -1291,3 +1291,66 @@
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ Turnier löschen */
+
+.dlg-delete {
+  width: min(560px, 100%);
+}
+
+.td-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px 20px;
+}
+
+.td-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  color: var(--soft);
+  line-height: 1.45;
+}
+
+.td-final {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.td-alt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--deep);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+}
+
+.td-alt p {
+  margin: 0;
+  color: var(--soft);
+  line-height: 1.45;
+}
+
+.td-alt strong {
+  color: #fff;
+}
+
+.td-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.td-alt .btn {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}

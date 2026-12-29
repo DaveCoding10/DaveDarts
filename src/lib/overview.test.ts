@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { replay } from '../domain/match'
 import { createTournament, deriveTournament, makeTeams, type TournamentView } from '../domain/tournament'
 import type { MatchSettings, MatchState, Player, Side, TournamentSettings, Visit } from '../domain/types'
-import { daysBetween, pickFeatured, summarize, untilLabel } from './overview'
+import { daysBetween, deleteFacts, pickFeatured, summarize, untilLabel } from './overview'
 
 const M501: MatchSettings = { startScore: 501, inMode: 'straight', outMode: 'double', bestOfLegs: 3, bestOfSets: 1 }
 const settings: TournamentSettings = {
@@ -110,6 +110,30 @@ describe('Turnierübersicht', () => {
     expect(s.phase).toBe('Beendet')
     expect(s.winner?.players).toHaveLength(2)
     expect(s.done).toBe(s.total)
+  })
+
+  it('sagt vor dem Löschen, was verloren geht', () => {
+    const t = make('2027-01-02')
+    expect(deleteFacts(deriveTournament(t, {}))).toEqual({ played: 0, counted: false, lines: ['Es wurde noch kein Spiel gespielt.'] })
+    const states: Record<string, MatchState> = {}
+    let tv = deriveTournament(t, states)
+    const first = tv.matches.find((m) => m.status === 'ready')!
+    states[first.plan.id] = playMatch(tv, first.plan.id, 0)
+    tv = deriveTournament(t, states)
+    const f = deleteFacts(tv)
+    expect(f.counted).toBe(true)
+    expect(f.lines[0]).toBe(`1 von ${tv.total} Spielen gespielt. Alle Würfe und Ergebnisse werden mitgelöscht.`)
+    expect(f.lines[1]).toBe('Es zählt für die Statistik: Es verschwindet auch aus Rekorden, Ruhmeshalle und Spielerprofilen.')
+    // Testturnier: kein Satz zur Statistik
+    expect(deleteFacts(deriveTournament({ ...t, noStats: true }, states)).lines).toHaveLength(1)
+    // Fertig gespielt: auch der Titel ist weg
+    let guard = 0
+    while (!tv.finished && guard++ < 20) {
+      const next = tv.matches.find((m) => m.status === 'ready')!
+      states[next.plan.id] = playMatch(tv, next.plan.id, 0)
+      tv = deriveTournament(t, states)
+    }
+    expect(deleteFacts(tv).lines[1]).toMatch(/ – auch der Titel von .+ & .+\.$/)
   })
 
   it('zeigt oben das laufende, sonst das nächste geplante Turnier', () => {

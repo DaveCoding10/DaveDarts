@@ -649,11 +649,6 @@
   color: var(--soft);
 }
 
-.btn-outline.is-danger {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
 /* ------------------------------------------------------------------ Zuschneiden */
 
 .crop-body {

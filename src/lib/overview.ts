@@ -195,3 +195,20 @@ export function upNext(tv: TournamentView): Record<number, ResolvedMatch> {
 
 /** „Anna & Ben – Carla & David“, auch wenn ein Platz noch offen ist („Sieger Halbfinale 1“) */
 export const pairName = (tv: TournamentView, m: ResolvedMatch) => `${slotName(tv, m.a, m.plan.a)} – ${slotName(tv, m.b, m.plan.b)}`
+
+/** Was beim Löschen verloren geht – als Sätze für den Dialog */
+export function deleteFacts(tv: TournamentView): { played: number; lines: string[]; counted: boolean } {
+  const t = tv.t
+  const played = tv.matches.filter((m) => (m.state?.visits.length ?? 0) > 0).length
+  const done = tv.matches.filter((m) => m.status === 'done').length
+  const live = tv.matches.some((m) => m.status === 'live')
+  const counted = !t.noStats && played > 0
+  const lines: string[] = []
+  if (!played) lines.push('Es wurde noch kein Spiel gespielt.')
+  else lines.push(`${done} von ${tv.total} ${tv.total === 1 ? 'Spiel' : 'Spielen'} gespielt${live ? ', gerade laufen Spiele' : ''}. Alle Würfe und Ergebnisse werden mitgelöscht.`)
+  if (counted) {
+    const champ = tv.finished && tv.champion ? sideInfo(t, tv.champion).name : ''
+    lines.push(`Es zählt für die Statistik: Es verschwindet auch aus Rekorden, Ruhmeshalle und Spielerprofilen${champ ? ` – auch der Titel von ${champ}` : ''}.`)
+  }
+  return { played, lines, counted }
+}
