@@ -1,8 +1,8 @@
 import { callerText, type LiveEvent } from './live'
 
 // ---------------------------------------------------------------------------
-// Ansager für den Fernseher: ruft Aufnahmen ab 100 aus wie ein Darts-Caller
-// („One hundred … and forty!“) – mit der Sprachausgabe des Browsers
+// Ersatz-Ansager, falls die fertigen Aufnahmen (ansager.ts) fehlen: ruft Aufnahmen ab 100
+// mit der Sprachausgabe des Browsers aus („One hundred … and forty!“) – tief und langsam
 
 /** Ein Stück Ansage: wird als eigene Äußerung gesprochen, dazwischen eine kurze Pause */
 export interface CallPart {
@@ -17,11 +17,11 @@ export interface CallPart {
 function scoreParts(n: number): CallPart[] {
   const text = callerText(n).replace(/!$/, '')
   const big = n === 180
-  if (n <= 100) return [{ text: 'One hundred!', rate: 0.62, pitch: 0.95 }]
+  if (n <= 100) return [{ text: 'One hundred!', rate: 0.5, pitch: 0.72 }]
   const rest = text.replace(/^One hundred /, '')
   return [
-    { text: 'One hundred', rate: big ? 0.68 : 0.74, pitch: 0.92 },
-    { text: `${rest}!`, rate: big ? 0.48 : 0.58, pitch: big ? 1.08 : 1 },
+    { text: 'One hundred', rate: big ? 0.56 : 0.62, pitch: 0.7 },
+    { text: `${rest}!`, rate: big ? 0.36 : 0.45, pitch: big ? 0.84 : 0.76 },
   ]
 }
 
@@ -30,12 +30,12 @@ export function callFor(e: LiveEvent): CallPart[] | null {
   const n = Number(e.big)
   if (e.kind === '180') return scoreParts(180)
   if (e.kind === 'score' && n >= 100) return scoreParts(n)
-  if (e.kind === 'finish' && n >= 100) return [...scoreParts(n), { text: 'Game shot!', rate: 0.8, pitch: 0.95 }]
+  if (e.kind === 'finish' && n >= 100) return [...scoreParts(n), { text: 'Game shot!', rate: 0.65, pitch: 0.72 }]
   return null
 }
 
 /** Probe beim Einschalten */
-export const GAME_ON: CallPart[] = [{ text: 'Game on!', rate: 0.75, pitch: 0.95 }]
+export const GAME_ON: CallPart[] = [{ text: 'Game on!', rate: 0.6, pitch: 0.72 }]
 
 /** Britische Männerstimmen klingen am ehesten nach Darts – in dieser Reihenfolge, wenn vorhanden */
 const PREFERRED = ['Google UK English Male', 'Daniel', 'Arthur', 'Microsoft Ryan', 'Microsoft George', 'Microsoft Thomas', 'Oliver', 'Malcolm', 'Google UK English Female', 'Microsoft Guy', 'Microsoft David', 'Alex', 'Google US English']

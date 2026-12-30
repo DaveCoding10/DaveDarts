@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Ansager-Werkzeug: Sprachmodell und Python-Umgebung bleiben lokal
+tools/ansager/voices
+tools/ansager/venv
+tools/ansager/__pycache__

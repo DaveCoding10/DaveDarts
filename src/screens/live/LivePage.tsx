@@ -674,7 +674,7 @@ function Controls({ id, sound }: { id: ID; sound: LiveSound }) {
         Zum Turnier
       </Link>
       {sound.supported && (
-        <button type="button" className="btn btn-outline btn-medium" onClick={sound.toggle} aria-pressed={sound.on} title={`${sound.voice ? `Ansager (${sound.voice})` : 'Töne'} bei Aufnahmen ab 100 · Taste T`} data-sound>
+        <button type="button" className="btn btn-outline btn-medium" onClick={sound.toggle} aria-pressed={sound.on} title={`Ansager (${sound.voice}) bei Aufnahmen ab 100 · Taste T`} data-sound>
           <Icon name={sound.on ? 'sound' : 'mute'} />
           {sound.on ? 'Ton an' : 'Ton aus'}
         </button>

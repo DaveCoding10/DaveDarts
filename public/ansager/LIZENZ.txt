@@ -1,0 +1,8 @@
+Ansager-Aufnahmen (*.mp3 in diesem Ordner)
+
+Erzeugt mit dem Piper-Sprachmodell „Ryan (high)“ (https://github.com/rhasspy/piper),
+trainiert auf dem Datensatz „RyanSpeech“ (https://www.kaggle.com/datasets/roholazandie/ryanspeech).
+Bearbeitet: Laute gedehnt, Stimme tiefer, Melodie und Abmischung verändert (siehe tools/ansager).
+
+Lizenz: CC BY-NC-SA 4.0 – https://creativecommons.org/licenses/by-nc-sa/4.0/
+Nur für nicht kommerzielle Zwecke.

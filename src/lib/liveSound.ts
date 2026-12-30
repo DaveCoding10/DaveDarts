@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { clipsFor, GAME_ON_CLIPS, loadClip, loadedClip, playClips, preloadClips, type Clip } from './ansager'
 import { callFor, GAME_ON, pickVoice, type CallPart } from './caller'
 import type { LiveEvent } from './live'
 import { playTone, toneFor, type ToneKind } from './tones'
@@ -76,8 +77,8 @@ export interface LiveSound {
   on: boolean
   /** Der Browser spielt Ton ab – das geht erst nach einem Klick, Tipp oder Tastendruck */
   ready: boolean
-  /** Die Stimme des Ansagers – null: keine englische Stimme da, dann gibt es Töne */
-  voice: string | null
+  /** Wer ansagt: die eigenen Aufnahmen; fehlen sie, die Browser-Stimme bzw. Töne */
+  voice: string
   /** Aus einem Klick heraus: Ton freischalten und kurz zur Probe abspielen („Game on!“) */
   enable: () => void
   toggle: () => void
@@ -88,7 +89,8 @@ export interface LiveSound {
 /**
  * Ansager und Töne für die Live-Übersicht. Browser spielen Ton erst ab, wenn jemand auf der Seite
  * geklickt, getippt oder eine Taste gedrückt hat – danach geht es von allein.
- * Mit englischer Stimme ruft der Fernseher die Zahl aus, sonst spielt er einen Ton.
+ * Der Fernseher spielt die fertigen Ansagen (public/ansager); fehlt eine (z. B. kein Netz),
+ * spricht die Browser-Stimme, und ohne englische Stimme kommt ein Ton.
  */
 export function useLiveSound(): LiveSound {
   const supported = !!audioCtor()
@@ -98,6 +100,7 @@ export function useLiveSound(): LiveSound {
   const [voice, setVoice] = useState(findVoice)
   const voiceRef = useRef(voice)
   const primed = useRef(false)
+  const stopRef = useRef<(() => void) | null>(null)
   const onRef = useRef(on)
   useEffect(() => {
     onRef.current = on
@@ -165,10 +168,42 @@ export function useLiveSound(): LiveSound {
     return () => {
       window.removeEventListener('pointerdown', onGesture, true)
       window.removeEventListener('keydown', onGesture, true)
+      stopRef.current = null
       ctxRef.current?.close().catch(() => {})
       ctxRef.current = null
     }
   }, [unlock, prime])
+
+  // Sobald Ton erlaubt ist: alle Ansagen im Hintergrund laden (zusammen etwa 1,6 MB, danach im Speicher der App)
+  useEffect(() => {
+    const c = ctxRef.current
+    if (!ready || !on || !c) return
+    let alive = true
+    preloadClips(c, () => alive && ctxRef.current === c)
+    return () => {
+      alive = false
+    }
+  }, [ready, on])
+
+  /** Spielt die Aufnahmen; ist eine noch nicht geladen, wird sie geholt – kommt sie zu spät, lieber nichts. Fehlt sie: fallback */
+  const playOr = useCallback((ctx: AudioContext, clips: Clip[], fallback: () => void) => {
+    const start = (bufs: AudioBuffer[]) => {
+      stopRef.current?.()
+      synth()?.cancel()
+      stopRef.current = playClips(ctx, clips, bufs)
+    }
+    const have = clips.map(loadedClip)
+    if (have.every((b) => b)) {
+      start(have as AudioBuffer[])
+      return
+    }
+    const asked = performance.now()
+    Promise.all(clips.map((c) => loadClip(ctx, c))).then((bufs) => {
+      if (!onRef.current || ctx.state !== 'running') return
+      if (!bufs.every((b) => b)) fallback()
+      else if (performance.now() - asked < 1500) start(bufs as AudioBuffer[])
+    })
+  }, [])
 
   /** Stimme, wenn es eine gibt, sonst der Ton */
   const sound = useCallback((ctx: AudioContext, parts: CallPart[] | null, kind: ToneKind | null) => {
@@ -187,36 +222,38 @@ export function useLiveSound(): LiveSound {
     (e: LiveEvent) => {
       const c = ctxRef.current
       if (!onRef.current || !c) return
+      const clips = clipsFor(e)
       const parts = callFor(e)
       const kind = toneFor(e)
-      if (!parts && !kind) return
+      if (!clips && !parts && !kind) return
+      const go = (ctx: AudioContext) => (clips ? playOr(ctx, clips, () => sound(ctx, parts, kind)) : sound(ctx, parts, kind))
       if (c.state === 'running') {
-        sound(c, parts, kind)
+        go(c)
         return
       }
       // Pausiert (z. B. iPad nach dem Sperren): kurz versuchen – ein verspäteter Ton wäre schlimmer als keiner
       const asked = performance.now()
       unlock((ctx) => {
-        if (performance.now() - asked < 400) sound(ctx, parts, kind)
+        if (performance.now() - asked < 400) go(ctx)
       })
     },
-    [unlock, sound],
+    [unlock, sound, playOr],
   )
 
   const enable = useCallback(() => {
     onRef.current = true
     setOn(true)
     saveOn(true)
-    // Die Probe-Ansage direkt im Klick sprechen (iPad), den Ton erst, wenn der Kontext läuft
-    const v = voiceRef.current
-    if (v) {
-      primed.current = true
-      say(GAME_ON, v)
-    }
-    unlock((ctx) => {
-      if (!v) playTone(ctx, 't100')
-    })
-  }, [unlock])
+    // iPad: die Sprachausgabe für den Notfall gleich im Klick freischalten
+    prime()
+    unlock((ctx) =>
+      playOr(ctx, GAME_ON_CLIPS, () => {
+        const v = voiceRef.current
+        if (v) say(GAME_ON, v)
+        else playTone(ctx, 't100')
+      }),
+    )
+  }, [unlock, prime, playOr])
 
   const toggle = useCallback(() => {
     if (!onRef.current) {
@@ -226,8 +263,10 @@ export function useLiveSound(): LiveSound {
     onRef.current = false
     setOn(false)
     saveOn(false)
+    stopRef.current?.()
+    stopRef.current = null
     synth()?.cancel()
   }, [enable])
 
-  return { supported, on, ready, voice: voice?.name ?? null, enable, toggle, announce }
+  return { supported, on, ready, voice: 'eigene Stimme', enable, toggle, announce }
 }
