@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { playTone, type ToneKind } from './tones'
+import { callFor, GAME_ON, pickVoice, type CallPart } from './caller'
+import type { LiveEvent } from './live'
+import { playTone, toneFor, type ToneKind } from './tones'
 
 /** Ton an/aus – pro Gerät gespeichert */
 const KEY = 'davedarts:ton'
@@ -23,6 +25,42 @@ function readOn(): boolean {
   return !window.matchMedia?.('(max-width: 760px)').matches
 }
 
+const synth = (): SpeechSynthesis | undefined => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : undefined)
+
+/** Stimmen, die schon einmal versagt haben (z. B. Online-Stimme ohne Netz) */
+const broken = new Set<string>()
+
+function findVoice(): SpeechSynthesisVoice | null {
+  try {
+    return pickVoice((synth()?.getVoices() ?? []).filter((v) => !broken.has(v.name)))
+  } catch {
+    return null
+  }
+}
+
+/** Spricht die Ansage; eine noch laufende wird abgebrochen – die neue Einblendung ist schon da */
+function say(parts: CallPart[], voice: SpeechSynthesisVoice, onFail?: () => void) {
+  const s = synth()
+  if (!s) return
+  if (s.speaking || s.pending) s.cancel()
+  // Chrome bleibt manchmal „pausiert“ hängen
+  s.resume()
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p.text)
+    u.voice = voice
+    u.lang = voice.lang
+    u.rate = p.rate
+    u.pitch = p.pitch
+    u.volume = 1
+    // Abgebrochen durch die nächste Ansage ist kein Fehler
+    if (i === 0 && onFail)
+      u.onerror = (e) => {
+        if (e.error !== 'interrupted' && e.error !== 'canceled') onFail()
+      }
+    s.speak(u)
+  })
+}
+
 function saveOn(on: boolean) {
   try {
     localStorage.setItem(KEY, on ? 'an' : 'aus')
@@ -38,25 +76,57 @@ export interface LiveSound {
   on: boolean
   /** Der Browser spielt Ton ab – das geht erst nach einem Klick, Tipp oder Tastendruck */
   ready: boolean
-  /** Aus einem Klick heraus: Ton freischalten und kurz zur Probe abspielen */
+  /** Die Stimme des Ansagers – null: keine englische Stimme da, dann gibt es Töne */
+  voice: string | null
+  /** Aus einem Klick heraus: Ton freischalten und kurz zur Probe abspielen („Game on!“) */
   enable: () => void
   toggle: () => void
-  play: (kind: ToneKind) => void
+  /** Ansage bzw. Ton zu einer Einblendung (nur Aufnahmen ab 100) */
+  announce: (e: LiveEvent) => void
 }
 
 /**
- * Töne für die Live-Übersicht. Browser spielen Ton erst ab, wenn jemand auf der Seite
+ * Ansager und Töne für die Live-Übersicht. Browser spielen Ton erst ab, wenn jemand auf der Seite
  * geklickt, getippt oder eine Taste gedrückt hat – danach geht es von allein.
+ * Mit englischer Stimme ruft der Fernseher die Zahl aus, sonst spielt er einen Ton.
  */
 export function useLiveSound(): LiveSound {
   const supported = !!audioCtor()
   const [on, setOn] = useState(readOn)
   const [ready, setReady] = useState(false)
   const ctxRef = useRef<AudioContext | null>(null)
+  const [voice, setVoice] = useState(findVoice)
+  const voiceRef = useRef(voice)
+  const primed = useRef(false)
   const onRef = useRef(on)
   useEffect(() => {
     onRef.current = on
+    voiceRef.current = voice
   })
+
+  // Die Stimmen lädt der Browser erst nach und nach
+  useEffect(() => {
+    const s = synth()
+    if (!s) return
+    const update = () => setVoice(findVoice())
+    s.addEventListener('voiceschanged', update)
+    const timer = setTimeout(update, 1500)
+    return () => {
+      s.removeEventListener('voiceschanged', update)
+      clearTimeout(timer)
+      s.cancel()
+    }
+  }, [])
+
+  /** iPad/iPhone: die Sprachausgabe muss einmal direkt aus einem Klick heraus starten */
+  const prime = useCallback(() => {
+    const s = synth()
+    if (!s || primed.current) return
+    primed.current = true
+    const u = new SpeechSynthesisUtterance(' ')
+    u.volume = 0
+    s.speak(u)
+  }, [])
 
   /** Kontext anlegen bzw. fortsetzen; then läuft, sobald der Ton wirklich spielt */
   const unlock = useCallback((then?: (ctx: AudioContext) => void) => {
@@ -82,7 +152,10 @@ export function useLiveSound(): LiveSound {
     // Die Ton-Knöpfe selbst (data-sound) machen das in ihrem Klick – sonst wäre der Hinweis schon weg, bevor der Klick ankommt
     const onGesture = (e: Event) => {
       if (e.target instanceof Element && e.target.closest('[data-sound]')) return
-      if (onRef.current && ctxRef.current?.state !== 'running') unlock()
+      if (onRef.current && ctxRef.current?.state !== 'running') {
+        unlock()
+        prime()
+      }
     }
     window.addEventListener('pointerdown', onGesture, true)
     window.addEventListener('keydown', onGesture, true)
@@ -95,30 +168,54 @@ export function useLiveSound(): LiveSound {
       ctxRef.current?.close().catch(() => {})
       ctxRef.current = null
     }
-  }, [unlock])
+  }, [unlock, prime])
 
-  const play = useCallback(
-    (kind: ToneKind) => {
+  /** Stimme, wenn es eine gibt, sonst der Ton */
+  const sound = useCallback((ctx: AudioContext, parts: CallPart[] | null, kind: ToneKind | null) => {
+    const v = voiceRef.current
+    if (parts && v)
+      say(parts, v, () => {
+        // Stimme geht nicht (z. B. kein Netz): diesmal der Ton, beim nächsten Mal eine andere Stimme
+        broken.add(v.name)
+        setVoice(findVoice())
+        if (kind && ctx.state === 'running') playTone(ctx, kind)
+      })
+    else if (kind) playTone(ctx, kind)
+  }, [])
+
+  const announce = useCallback(
+    (e: LiveEvent) => {
       const c = ctxRef.current
       if (!onRef.current || !c) return
+      const parts = callFor(e)
+      const kind = toneFor(e)
+      if (!parts && !kind) return
       if (c.state === 'running') {
-        playTone(c, kind)
+        sound(c, parts, kind)
         return
       }
       // Pausiert (z. B. iPad nach dem Sperren): kurz versuchen – ein verspäteter Ton wäre schlimmer als keiner
       const asked = performance.now()
       unlock((ctx) => {
-        if (performance.now() - asked < 400) playTone(ctx, kind)
+        if (performance.now() - asked < 400) sound(ctx, parts, kind)
       })
     },
-    [unlock],
+    [unlock, sound],
   )
 
   const enable = useCallback(() => {
     onRef.current = true
     setOn(true)
     saveOn(true)
-    unlock((ctx) => playTone(ctx, 't100'))
+    // Die Probe-Ansage direkt im Klick sprechen (iPad), den Ton erst, wenn der Kontext läuft
+    const v = voiceRef.current
+    if (v) {
+      primed.current = true
+      say(GAME_ON, v)
+    }
+    unlock((ctx) => {
+      if (!v) playTone(ctx, 't100')
+    })
   }, [unlock])
 
   const toggle = useCallback(() => {
@@ -129,7 +226,8 @@ export function useLiveSound(): LiveSound {
     onRef.current = false
     setOn(false)
     saveOn(false)
+    synth()?.cancel()
   }, [enable])
 
-  return { supported, on, ready, enable, toggle, play }
+  return { supported, on, ready, voice: voice?.name ?? null, enable, toggle, announce }
 }

@@ -12,7 +12,6 @@ import { recordTiles } from '../../lib/records'
 import { buildRoster } from '../../lib/players'
 import { matchResult, matchTag, qualifyMark, slotName } from '../../lib/schedule'
 import { useLiveSound, type LiveSound } from '../../lib/liveSound'
-import { toneFor } from '../../lib/tones'
 import { buildTvStats, hasStarted, titleNote, type TvStats } from '../../lib/tv'
 import { useWakeLock } from '../../lib/wakeLock'
 import { useAllTournamentViews, usePlayers, useTournaments, useTournamentView } from '../../store/StoreContext'
@@ -70,13 +69,12 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
   const awake = useAwake()
   const stats = useTvStats(tv)
   const event = useLiveEvents(tv)
-  // Töne nur hier, auf dem Gerät mit der Live-Übersicht – zusammen mit der Einblendung
+  // Ansager bzw. Töne nur hier, auf dem Gerät mit der Live-Übersicht – zusammen mit der Einblendung
   const sound = useLiveSound()
-  const { play } = sound
+  const { announce } = sound
   useEffect(() => {
-    const kind = event && toneFor(event)
-    if (kind) play(kind)
-  }, [event, play])
+    if (event) announce(event)
+  }, [event, announce])
   const n = tv.boards.count
   const liveCount = tv.boards.slots.filter((s) => s.live).length
   const after = upNext(tv)
@@ -676,7 +674,7 @@ function Controls({ id, sound }: { id: ID; sound: LiveSound }) {
         Zum Turnier
       </Link>
       {sound.supported && (
-        <button type="button" className="btn btn-outline btn-medium" onClick={sound.toggle} aria-pressed={sound.on} title="Töne bei Aufnahmen ab 100 (Taste T)" data-sound>
+        <button type="button" className="btn btn-outline btn-medium" onClick={sound.toggle} aria-pressed={sound.on} title={`${sound.voice ? `Ansager (${sound.voice})` : 'Töne'} bei Aufnahmen ab 100 · Taste T`} data-sound>
           <Icon name={sound.on ? 'sound' : 'mute'} />
           {sound.on ? 'Ton an' : 'Ton aus'}
         </button>
