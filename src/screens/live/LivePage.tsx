@@ -11,6 +11,8 @@ import { liveMatch, pairName, sideInfo, summarize, upNext, type SideInfo } from 
 import { recordTiles } from '../../lib/records'
 import { buildRoster } from '../../lib/players'
 import { matchResult, matchTag, qualifyMark, slotName } from '../../lib/schedule'
+import { useLiveSound, type LiveSound } from '../../lib/liveSound'
+import { toneFor } from '../../lib/tones'
 import { buildTvStats, hasStarted, titleNote, type TvStats } from '../../lib/tv'
 import { useWakeLock } from '../../lib/wakeLock'
 import { useAllTournamentViews, usePlayers, useTournaments, useTournamentView } from '../../store/StoreContext'
@@ -68,6 +70,13 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
   const awake = useAwake()
   const stats = useTvStats(tv)
   const event = useLiveEvents(tv)
+  // Töne nur hier, auf dem Gerät mit der Live-Übersicht – zusammen mit der Einblendung
+  const sound = useLiveSound()
+  const { play } = sound
+  useEffect(() => {
+    const kind = event && toneFor(event)
+    if (kind) play(kind)
+  }, [event, play])
   const n = tv.boards.count
   const liveCount = tv.boards.slots.filter((s) => s.live).length
   const after = upNext(tv)
@@ -92,6 +101,12 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
           </div>
         </div>
         <div className="lv-head-right">
+          {sound.supported && sound.on && !sound.ready && (
+            <button type="button" className="lv-sound" onClick={sound.enable} data-sound>
+              <Icon name="mute" />
+              Ton einschalten
+            </button>
+          )}
           <SyncBadge />
           <div className="lv-brand">
             <span className="lv-brand-name">DaveDarts</span>
@@ -125,7 +140,7 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
         )}
       </main>
 
-      <Controls id={t.id} />
+      <Controls id={t.id} sound={sound} />
       {event && <Banner key={event.id} event={event} />}
     </div>
   )
@@ -635,14 +650,17 @@ function toggleFullscreen() {
   else document.documentElement.requestFullscreen?.().catch(() => {})
 }
 
-function Controls({ id }: { id: ID }) {
+function Controls({ id, sound }: { id: ID; sound: LiveSound }) {
   const [full, setFull] = useState(() => !!document.fullscreenElement)
   const canFull = !!document.fullscreenEnabled
+  const { toggle } = sound
   useEffect(() => {
     const onChange = () => setFull(!!document.fullscreenElement)
-    // Taste F schaltet den Vollbildmodus um (praktisch am Laptop am Fernseher)
+    // Taste F schaltet den Vollbildmodus um, T den Ton (praktisch am Laptop am Fernseher)
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey) toggleFullscreen()
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key === 'f' || e.key === 'F') toggleFullscreen()
+      if (e.key === 't' || e.key === 'T') toggle()
     }
     document.addEventListener('fullscreenchange', onChange)
     window.addEventListener('keydown', onKey)
@@ -650,17 +668,29 @@ function Controls({ id }: { id: ID }) {
       document.removeEventListener('fullscreenchange', onChange)
       window.removeEventListener('keydown', onKey)
     }
-  }, [])
+  }, [toggle])
   return (
     <nav className="lv-controls" aria-label="Steuerung">
       <Link to={`/turnier/${id}`} className="btn btn-outline btn-medium">
         <Icon name="back" />
         Zum Turnier
       </Link>
+      {sound.supported && (
+        <button type="button" className="btn btn-outline btn-medium" onClick={sound.toggle} aria-pressed={sound.on} title="Töne bei Aufnahmen ab 100 (Taste T)" data-sound>
+          <Icon name={sound.on ? 'sound' : 'mute'} />
+          {sound.on ? 'Ton an' : 'Ton aus'}
+        </button>
+      )}
       {canFull && (
         <button type="button" className="btn btn-outline btn-medium" onClick={toggleFullscreen}>
           <Icon name={full ? 'close' : 'expand'} />
-          {full ? 'Vollbild beenden' : 'Vollbild (F)'}
+          {full ? (
+            'Vollbild beenden'
+          ) : (
+            <>
+              Vollbild<span className="lv-key"> (F)</span>
+            </>
+          )}
         </button>
       )}
     </nav>

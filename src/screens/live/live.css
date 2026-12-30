@@ -155,6 +155,38 @@
   gap: calc(12 * var(--u));
 }
 
+/* Ton ist gewünscht, der Browser wartet aber noch auf einen Klick */
+.lv-sound {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  height: calc(34 * var(--u));
+  padding: 0 calc(14 * var(--u));
+  border: calc(2 * var(--u)) solid var(--gold);
+  background: var(--deep);
+  color: var(--gold);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: calc(14 * var(--u));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: lv-sound-pulse 2s ease-in-out infinite;
+}
+
+.lv-sound .icon {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+
+@keyframes lv-sound-pulse {
+  50% {
+    box-shadow: 0 0 0 calc(5 * var(--u)) rgba(255, 198, 41, 0.18);
+  }
+}
+
 .lv-brand {
   display: flex;
   flex-direction: column;
@@ -2333,13 +2365,45 @@
   pointer-events: auto;
 }
 
+/* Ohne Tastatur hilft der Tasten-Hinweis nicht */
+@media (pointer: coarse) {
+  .lv-key {
+    display: none;
+  }
+}
+
+/* Handy: drei Knöpfe nebeneinander, schmaler */
+@media (max-width: 560px) {
+  .lv-controls {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .lv-controls .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .lv-key {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lv-tag.is-live::before,
   .lvk-m.is-live .lv-dot,
   .lvh-rest,
   .lv-banner,
   .lvs-page,
-  .lvs-fill {
+  .lvs-fill,
+  .lv-sound {
     animation: none;
   }
 }
