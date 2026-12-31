@@ -16,7 +16,7 @@ export function toneFor(e: LiveEvent): ToneKind | null {
 }
 
 /** Ungefähre Länge jedes Tons in Sekunden */
-export const TONE_SECONDS: Record<ToneKind, number> = { t100: 1.3, t140: 1.8, t180: 2.2, leg: 1.3, finish: 1.9 }
+export const TONE_SECONDS: Record<ToneKind, number> = { t100: 1.3, t140: 1.8, t180: 2.2, leg: 1.6, finish: 1.9 }
 
 /** MIDI-Notennummer → Frequenz (69 = A4 = 440 Hz) */
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
@@ -156,12 +156,11 @@ export function playTone(ctx: BaseAudioContext, kind: ToneKind, at = ctx.current
     boom(ctx, master, hit, 0.75)
     cymbal(ctx, master, hit, 1.6, 0.14)
   } else if (kind === 'leg') {
-    // Leg gecheckt: „Ta-daa“ – kurzer Auftakt, dann ein heller Dur-Akkord mit Glocken
-    brass(ctx, master, 67, t, 0.12, 0.16)
-    const hit = t + 0.15
-    for (const m of [60, 64, 67, 72]) brass(ctx, master, m, hit, 0.95, 0.085)
-    bell(ctx, master, 79, hit, 1.0, 0.22)
-    bell(ctx, master, 84, hit + 0.06, 1.1, 0.24)
+    // Leg gecheckt: Glocken „Ding-Dang-Dong“ abwärts (wie ein Hallen-Gong), der letzte klingt lange aus
+    bell(ctx, master, 88, t, 0.8, 0.36)
+    bell(ctx, master, 84, t + 0.15, 0.8, 0.36)
+    bell(ctx, master, 79, t + 0.3, 1.3, 0.38)
+    bell(ctx, master, 72, t + 0.3, 1.3, 0.2)
   } else {
     // High Finish: schnelle Läufe nach oben, dann ein warmer Schlussakkord
     for (const [i, m] of [72, 76, 79, 84, 88].entries()) bell(ctx, master, m, t + i * 0.065, 0.7, 0.3)
