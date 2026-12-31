@@ -3,7 +3,7 @@ import type { LiveEvent } from './live'
 // ---------------------------------------------------------------------------
 // Töne für den Fernseher: werden im Browser erzeugt (Web Audio) – keine Dateien, kein Internet nötig
 
-/** t100 = Aufnahme ab 100 · t140 = ab 140 · t180 = 180 (lang) · leg = Leg gecheckt · finish = High Finish (Checkout ab 100) */
+/** t100 = Aufnahme ab 100 · t140 = ab 140 · t180 = 180 (lange Fanfare) · leg = Leg gecheckt · finish = High Finish (Checkout ab 100) */
 export type ToneKind = 't100' | 't140' | 't180' | 'leg' | 'finish'
 
 /** Welcher Ton zu einer Einblendung gehört – Aufnahmen ab 100 und jedes gecheckte Leg klingen */
@@ -16,7 +16,7 @@ export function toneFor(e: LiveEvent): ToneKind | null {
 }
 
 /** Ungefähre Länge jedes Tons in Sekunden */
-export const TONE_SECONDS: Record<ToneKind, number> = { t100: 1.3, t140: 1.8, t180: 4.5, leg: 1.6, finish: 1.9 }
+export const TONE_SECONDS: Record<ToneKind, number> = { t100: 1.3, t140: 1.8, t180: 4.4, leg: 1.6, finish: 1.9 }
 
 /** MIDI-Notennummer → Frequenz (69 = A4 = 440 Hz) */
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
@@ -148,21 +148,21 @@ export function playTone(ctx: BaseAudioContext, kind: ToneKind, at = ctx.current
     bell(ctx, master, 88, t + 0.26, 1.5, 0.22)
     brass(ctx, master, 60, t + 0.26, 0.7, 0.08)
   } else if (kind === 't180') {
-    // Lange Glocken-Feier (gut 4 s, passt in die Einblendung): „Ding-Ding-Ding-DONG“ mit Pauke,
-    // dann ein Lauf nach oben, ein Jackpot-Trillern und ein großer Schlussakkord, der lange ausklingt
-    for (const d of [0, 0.17, 0.34]) bell(ctx, master, 84, t + d, 0.35, 0.34)
-    const dong = t + 0.55
-    for (const [m, lv] of [[72, 0.3], [79, 0.26], [84, 0.26], [88, 0.2], [60, 0.2]]) bell(ctx, master, m, dong, 1.6, lv)
-    boom(ctx, master, dong, 0.5)
-    cymbal(ctx, master, dong, 1.2, 0.08)
-    const run = t + 1.25
-    for (const [i, m] of [72, 76, 79, 84, 88, 91, 96].entries()) bell(ctx, master, m, run + i * 0.07, 0.6, 0.24)
-    const trill = t + 1.85
-    for (let i = 0; i < 8; i++) bell(ctx, master, i % 2 ? 91 : 88, trill + i * 0.065, 0.28, 0.22)
-    const end = t + 2.45
-    for (const [m, lv] of [[96, 0.16], [91, 0.2], [88, 0.22], [84, 0.26], [72, 0.22], [60, 0.18]]) bell(ctx, master, m, end, 2.0, lv)
-    boom(ctx, master, end, 0.5)
-    cymbal(ctx, master, end, 2.0, 0.09)
+    // Lange Fanfare (gut 4 s, passt in die Einblendung): „ta-ta-ta-TAAA“, dann höher „ta-ta-ta-TAAAAA“
+    // mit lang gehaltenem Schlussakkord, Pauke und Becken
+    for (const d of [0, 0.17, 0.34]) brass(ctx, master, 67, t + d, 0.14, 0.22)
+    const hit = t + 0.52
+    for (const m of [60, 64, 67, 72]) brass(ctx, master, m, hit, 0.8, 0.13, true)
+    bell(ctx, master, 84, hit, 0.9, 0.2)
+    boom(ctx, master, hit, 0.6)
+    cymbal(ctx, master, hit, 0.9, 0.1)
+    for (const d of [0.95, 1.12, 1.29]) brass(ctx, master, 72, hit + d, 0.14, 0.22)
+    const end = t + 1.99
+    for (const m of [60, 64, 67, 72, 76]) brass(ctx, master, m, end, 2.3, 0.11, true)
+    bell(ctx, master, 84, end, 2.2, 0.2)
+    bell(ctx, master, 88, end, 2.2, 0.14)
+    boom(ctx, master, end, 0.75)
+    cymbal(ctx, master, end, 2.4, 0.14)
   } else if (kind === 'leg') {
     // Leg gecheckt: Glocken „Ding-Dang-Dong“ abwärts (wie ein Hallen-Gong), der letzte klingt lange aus
     bell(ctx, master, 88, t, 0.8, 0.36)
