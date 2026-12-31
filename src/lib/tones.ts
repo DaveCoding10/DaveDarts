@@ -3,7 +3,7 @@ import type { LiveEvent } from './live'
 // ---------------------------------------------------------------------------
 // Töne für den Fernseher: werden im Browser erzeugt (Web Audio) – keine Dateien, kein Internet nötig
 
-/** t100 = Aufnahme ab 100 · t140 = ab 140 · t180 = 180 (lange Fanfare) · leg = Leg gecheckt · finish = High Finish (Checkout ab 100) */
+/** t100 = Aufnahme ab 100 · t140 = ab 140 · t180 = 180 (Fanfare) · leg = Leg gecheckt · finish = High Finish (Checkout ab 100) */
 export type ToneKind = 't100' | 't140' | 't180' | 'leg' | 'finish'
 
 /** Welcher Ton zu einer Einblendung gehört – Aufnahmen ab 100 und jedes gecheckte Leg klingen */
@@ -16,7 +16,7 @@ export function toneFor(e: LiveEvent): ToneKind | null {
 }
 
 /** Ungefähre Länge jedes Tons in Sekunden */
-export const TONE_SECONDS: Record<ToneKind, number> = { t100: 1.3, t140: 1.8, t180: 4.4, leg: 1.6, finish: 1.9 }
+export const TONE_SECONDS: Record<ToneKind, number> = { t100: 1.3, t140: 1.8, t180: 2.9, leg: 1.6, finish: 1.9 }
 
 /** MIDI-Notennummer → Frequenz (69 = A4 = 440 Hz) */
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
@@ -148,16 +148,9 @@ export function playTone(ctx: BaseAudioContext, kind: ToneKind, at = ctx.current
     bell(ctx, master, 88, t + 0.26, 1.5, 0.22)
     brass(ctx, master, 60, t + 0.26, 0.7, 0.08)
   } else if (kind === 't180') {
-    // Lange Fanfare (gut 4 s, passt in die Einblendung): „ta-ta-ta-TAAA“, dann höher „ta-ta-ta-TAAAAA“
-    // mit lang gehaltenem Schlussakkord, Pauke und Becken
-    for (const d of [0, 0.17, 0.34]) brass(ctx, master, 67, t + d, 0.14, 0.22)
-    const hit = t + 0.52
-    for (const m of [60, 64, 67, 72]) brass(ctx, master, m, hit, 0.8, 0.13, true)
-    bell(ctx, master, 84, hit, 0.9, 0.2)
-    boom(ctx, master, hit, 0.6)
-    cymbal(ctx, master, hit, 0.9, 0.1)
-    for (const d of [0.95, 1.12, 1.29]) brass(ctx, master, 72, hit + d, 0.14, 0.22)
-    const end = t + 1.99
+    // Fanfare: hoch „ta-ta-ta-TAAAAA“ mit lang gehaltenem Schlussakkord, Pauke und Becken
+    for (const d of [0, 0.17, 0.34]) brass(ctx, master, 72, t + d, 0.14, 0.22)
+    const end = t + 0.52
     for (const m of [60, 64, 67, 72, 76]) brass(ctx, master, m, end, 2.3, 0.11, true)
     bell(ctx, master, 84, end, 2.2, 0.2)
     bell(ctx, master, 88, end, 2.2, 0.14)
