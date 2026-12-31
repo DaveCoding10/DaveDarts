@@ -3,19 +3,20 @@ import type { LiveEvent } from './live'
 // ---------------------------------------------------------------------------
 // Töne für den Fernseher: werden im Browser erzeugt (Web Audio) – keine Dateien, kein Internet nötig
 
-/** t100 = Aufnahme ab 100 · t140 = ab 140 · t180 = 180 · finish = High Finish (Checkout ab 100) */
-export type ToneKind = 't100' | 't140' | 't180' | 'finish'
+/** t100 = Aufnahme ab 100 · t140 = ab 140 · t180 = 180 · leg = Leg gecheckt · finish = High Finish (Checkout ab 100) */
+export type ToneKind = 't100' | 't140' | 't180' | 'leg' | 'finish'
 
-/** Welcher Ton zu einer Einblendung gehört – nur Aufnahmen ab 100 klingen */
+/** Welcher Ton zu einer Einblendung gehört – Aufnahmen ab 100 und jedes gecheckte Leg klingen */
 export function toneFor(e: LiveEvent): ToneKind | null {
   if (e.kind === '180') return 't180'
   if (e.kind === 'finish') return 'finish'
+  if (e.kind === 'checkout') return 'leg'
   if (e.kind === 'score') return Number(e.big) >= 140 ? 't140' : 't100'
   return null
 }
 
 /** Ungefähre Länge jedes Tons in Sekunden */
-export const TONE_SECONDS: Record<ToneKind, number> = { t100: 1.3, t140: 1.8, t180: 2.2, finish: 1.9 }
+export const TONE_SECONDS: Record<ToneKind, number> = { t100: 1.3, t140: 1.8, t180: 2.2, leg: 1.3, finish: 1.9 }
 
 /** MIDI-Notennummer → Frequenz (69 = A4 = 440 Hz) */
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
@@ -154,6 +155,13 @@ export function playTone(ctx: BaseAudioContext, kind: ToneKind, at = ctx.current
     bell(ctx, master, 84, hit, 1.4, 0.2)
     boom(ctx, master, hit, 0.75)
     cymbal(ctx, master, hit, 1.6, 0.14)
+  } else if (kind === 'leg') {
+    // Leg gecheckt: „Ta-daa“ – kurzer Auftakt, dann ein heller Dur-Akkord mit Glocken
+    brass(ctx, master, 67, t, 0.12, 0.16)
+    const hit = t + 0.15
+    for (const m of [60, 64, 67, 72]) brass(ctx, master, m, hit, 0.95, 0.085)
+    bell(ctx, master, 79, hit, 1.0, 0.22)
+    bell(ctx, master, 84, hit + 0.06, 1.1, 0.24)
   } else {
     // High Finish: schnelle Läufe nach oben, dann ein warmer Schlussakkord
     for (const [i, m] of [72, 76, 79, 84, 88].entries()) bell(ctx, master, m, t + i * 0.065, 0.7, 0.3)

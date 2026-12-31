@@ -14,8 +14,13 @@ describe('Töne am Fernseher', () => {
     expect(toneFor(ev('finish', '121'))).toBe('finish')
   })
 
-  it('bleiben still bei kleinen Checkouts und am Spielende', () => {
-    expect(toneFor(ev('checkout', '32'))).toBeNull()
+  it('klingen bei jedem gecheckten Leg – das High Finish behält seinen eigenen Ton', () => {
+    expect(toneFor(ev('checkout', '32'))).toBe('leg')
+    expect(toneFor(ev('checkout', '99'))).toBe('leg')
+    expect(toneFor(ev('finish', '100'))).toBe('finish')
+  })
+
+  it('bleiben still am Spielende – das Leg davor hat schon geklungen', () => {
     expect(toneFor(ev('match', '2:1'))).toBeNull()
   })
 })
