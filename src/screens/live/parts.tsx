@@ -3,7 +3,7 @@ import { usePhotoOf } from '../../ui/photoContext'
 import { PhotoImg } from '../../ui/photos'
 
 /** Hochkant-Foto mit Namen (Platzhalter, wenn es noch kein Foto gibt) */
-export function LivePhoto({ name, active = false, badge = false }: { name: string; active?: boolean; badge?: boolean }) {
+export function LivePhoto({ name, active = false }: { name: string; active?: boolean }) {
   const src = usePhotoOf()(name)
   return (
     <div className={active ? 'lvp is-active' : 'lvp'}>
@@ -16,7 +16,6 @@ export function LivePhoto({ name, active = false, badge = false }: { name: strin
             <path d="M10 120 C10 88 28 72 50 72 C72 72 90 88 90 120 Z" />
           </svg>
         )}
-        {badge && <span className="lvp-badge">Am Wurf</span>}
       </div>
       <span className="lvp-name">{name}</span>
     </div>

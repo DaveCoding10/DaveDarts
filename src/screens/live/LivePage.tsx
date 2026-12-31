@@ -174,7 +174,7 @@ function LiveHalf({
     <div className={`lvh lvh-${side}${on ? ' is-on' : ''}`} role="group" aria-label={label}>
       <div className="lvh-photos" style={{ '--n': players.length } as CSSProperties}>
         {players.map((p, i) => (
-          <LivePhoto key={i} name={p} active={on && thrower === i} badge={on && thrower === i} />
+          <LivePhoto key={i} name={p} active={on && thrower === i} />
         ))}
       </div>
       {live ? (
