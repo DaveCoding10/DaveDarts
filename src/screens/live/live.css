@@ -427,6 +427,24 @@
   color: var(--gold);
 }
 
+/* Auf den Boards steht der Name unten im Foto – so bekommt das Foto die ganze Höhe */
+.lvh-photos .lvp {
+  position: relative;
+}
+
+.lvh-photos .lvp-name {
+  position: absolute;
+  left: calc(3 * var(--u));
+  right: calc(3 * var(--u));
+  bottom: calc(3 * var(--u));
+  z-index: 1;
+  max-width: none;
+  padding: calc(4 * var(--kt) * var(--u)) calc(6 * var(--u)) calc(3 * var(--kt) * var(--u));
+  background: rgba(7, 10, 18, 0.78);
+  font-size: calc(17 * var(--kt) * var(--u));
+  text-align: center;
+}
+
 .lvh-score {
   flex: none;
   display: flex;
@@ -528,9 +546,10 @@
   justify-content: space-between;
   gap: calc(12 * var(--u));
   min-width: 0;
-  padding: calc(8 * var(--k) * var(--u)) calc(14 * var(--k) * var(--u));
+  padding: calc(4 * var(--k) * var(--u)) calc(14 * var(--k) * var(--u));
   background: var(--raised);
   font-size: calc(14 * var(--kt) * var(--u));
+  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -624,6 +643,14 @@
     width: auto;
     height: min(100cqh - 22 * var(--kt) * var(--u), (100cqw - (var(--n) - 1) * 10 * var(--k) * var(--u)) / var(--n) * 1.25);
     aspect-ratio: 4 / 5;
+  }
+
+  /* Boards: das Foto füllt die Höhe, wird höchstens quadratisch breit und höchstens 2 : 3 hoch */
+  .lvh-photos .lvp-frame {
+    --share: calc((100cqw - (var(--n) - 1) * 10 * var(--k) * var(--u)) / var(--n));
+    width: min(var(--share), 100cqh);
+    height: min(100cqh, var(--share) * 1.5);
+    aspect-ratio: auto;
   }
 
   .lv-champ-photos .lvp-frame {
