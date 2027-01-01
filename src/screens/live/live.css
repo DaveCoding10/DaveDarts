@@ -218,6 +218,80 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Während gespielt wird: keine Kopfzeile über allem, sondern eine kleine oben in der
+ * Seitenleiste (Entwurf „H1“) – so bekommen die Boards und ihre Fotos mehr Höhe.
+ * Im Hochformat und am Handy bleibt sie oben (siehe dort).
+ */
+.lv.is-playing > .lv-head {
+  display: none;
+}
+
+.lv-head.is-compact {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: calc(6 * var(--u));
+  height: auto;
+  padding-bottom: calc(8 * var(--u));
+}
+
+.lv-head-row {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  min-width: 0;
+}
+
+.lv-head-row:first-child {
+  align-items: stretch;
+  height: calc(40 * var(--u));
+}
+
+.is-compact .lv-tag {
+  gap: calc(8 * var(--u));
+  padding: 0 calc(20 * var(--u)) 0 calc(12 * var(--u));
+  font-size: calc(18 * var(--u));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12 * var(--u)) 100%, 0 100%);
+}
+
+.is-compact .lv-tag.is-live::before {
+  width: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+}
+
+.is-compact .lv-title {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  font-size: calc(26 * var(--u));
+}
+
+.is-compact .lv-clock {
+  flex: none;
+  height: auto;
+  padding: 0 calc(12 * var(--u));
+  font-size: calc(26 * var(--u));
+}
+
+.is-compact .lv-sub {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(12 * var(--u));
+}
+
+.lv.is-playing .lv-side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+}
+
+.lv.is-playing .lv-side > .lvs {
+  flex: 1;
+  height: auto;
+}
+
 /* ------------------------------------------------------------------ Aufteilung */
 
 .lv-body {
@@ -226,6 +300,21 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: calc(14 * var(--u));
+}
+
+/* Breite Bildschirme: mehr Platz für die Boards (Fernseher 5 : 3, etwas schmaler 4 : 3, iPad bleibt halb-halb) */
+@media (min-aspect-ratio: 3/2) {
+  .lv.is-playing.lv-one .lv-body,
+  .lv.is-playing.lv-two .lv-body {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
+  }
+}
+
+@media (min-aspect-ratio: 16/9) {
+  .lv.is-playing.lv-one .lv-body,
+  .lv.is-playing.lv-two .lv-body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  }
 }
 
 .lv-four .lv-body {
@@ -1220,7 +1309,7 @@
 }
 
 .lvs-pages li {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -2446,6 +2535,14 @@
     flex-wrap: wrap;
     height: auto;
     padding-bottom: calc(10 * var(--u));
+  }
+
+  .lv.is-playing > .lv-head {
+    display: flex;
+  }
+
+  .lv-head.is-compact {
+    display: none;
   }
 
   .lv-head-left {

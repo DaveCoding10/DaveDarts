@@ -23,9 +23,11 @@ import './live.css'
 import { SyncBadge } from '../../ui/SyncBadge'
 
 /**
- * Live-Übersicht für den Fernseher (Entwurf „B1 · Paarung“): oben Turnier,
- * Fortschritt und Uhr, links die Boards mit Fotos und Spielstand, rechts die
- * Tabellen bzw. die K.O.-Runde. Die Seite passt sich jedem Bildschirm an.
+ * Live-Übersicht für den Fernseher (Entwurf „B1 · Paarung“): links die Boards mit
+ * Fotos und Spielstand, rechts die Tabellen bzw. die K.O.-Runde. Während gespielt
+ * wird, stehen Turnier, Fortschritt und Uhr klein oben in der Seitenleiste (Entwurf
+ * „H1“), damit die Fotos größer werden; vorher, am Ende und im Hochformat oben über
+ * allem. Die Seite passt sich jedem Bildschirm an.
  */
 export function LivePage() {
   const { id = '' } = useParams()
@@ -89,9 +91,16 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
     ? `${o.total} Spiele · ${n === 1 ? '1 Board' : `${n} Boards`}`
     : `${o.done} von ${o.total} Spielen${tv.finished ? '' : ` · ${boardsText}`}`
   const tables = ko ? <KoSide tv={tv} /> : <Tables tv={tv} />
+  const playing = !pre && !tv.finished
+  const soundChip = sound.supported && sound.on && !sound.ready && (
+    <button type="button" className="lv-sound" onClick={sound.enable} data-sound>
+      <Icon name="mute" />
+      Ton einschalten
+    </button>
+  )
 
   return (
-    <div className={`lv ${layoutClass(n)}${tv.finished ? ' is-done' : ''}${pre ? ' is-pre' : ''}${awake ? '' : ' is-idle'}`}>
+    <div className={`lv ${layoutClass(n)}${tv.finished ? ' is-done' : ''}${pre ? ' is-pre' : ''}${playing ? ' is-playing' : ''}${awake ? '' : ' is-idle'}`}>
       <header className="lv-head">
         <div className="lv-head-left">
           <span className={liveCount ? 'lv-tag is-live' : 'lv-tag'}>{tv.finished ? 'Ende' : pre ? 'Gleich' : 'Live'}</span>
@@ -101,12 +110,7 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
           </div>
         </div>
         <div className="lv-head-right">
-          {sound.supported && sound.on && !sound.ready && (
-            <button type="button" className="lv-sound" onClick={sound.enable} data-sound>
-              <Icon name="mute" />
-              Ton einschalten
-            </button>
-          )}
+          {soundChip}
           <SyncBadge />
           <div className="lv-brand">
             <span className="lv-brand-name">DaveDarts</span>
@@ -134,6 +138,21 @@ function LiveScreen({ tv }: { tv: TournamentView }) {
               ))}
             </section>
             <aside className="lv-side">
+              {/* Kopfzeile klein in der Seitenleiste; im Hochformat bleibt sie oben (CSS) */}
+              <header className="lv-head is-compact">
+                <div className="lv-head-row">
+                  <span className={liveCount ? 'lv-tag is-live' : 'lv-tag'}>Live</span>
+                  <h1 className="lv-title">{t.name}</h1>
+                  <span className="lv-clock" aria-label={`Uhrzeit ${clock}`}>
+                    {clock}
+                  </span>
+                </div>
+                <div className="lv-head-row">
+                  <p className="lv-sub">{[o.phase, `${o.done} von ${o.total} Spielen`].join(' · ')}</p>
+                  {soundChip}
+                  <SyncBadge />
+                </div>
+              </header>
               <SidePages tv={tv} stats={stats} ko={ko} tables={tables} />
             </aside>
           </>
