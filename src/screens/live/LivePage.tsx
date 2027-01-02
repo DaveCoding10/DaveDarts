@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import type { BoardSlot } from '../../domain/boards'
 import { participantMap, tournamentStats, type ResolvedMatch, type TournamentView } from '../../domain/tournament'
 import type { ID, Side } from '../../domain/types'
-import { dateDe, fmt2, todayIso } from '../../lib/format'
+import { bestOfLabel, dateDe, fmt2, todayIso } from '../../lib/format'
 import { eventMs, inKoPhase, koBlocks, lastOnBoard, newEvents, resultLine, snapshot, trimQueue, type LiveEvent, type Snapshot } from '../../lib/live'
 import { visitsLeft } from '../../domain/match'
 import { finishLabels, sideAverage } from '../../lib/matchInput'
@@ -212,11 +212,6 @@ function LiveHalf({
   )
 }
 
-function bestOfText(tv: TournamentView): string {
-  const m = tv.t.settings.match
-  return m.bestOfSets > 1 ? `Best of ${m.bestOfSets} Sätze` : `Best of ${m.bestOfLegs}`
-}
-
 function LiveBoard({ tv, slot, after }: { tv: TournamentView; slot: BoardSlot; after?: ResolvedMatch }) {
   const m = slot.live ?? slot.next
   const last = lastOnBoard(tv, slot.board)
@@ -248,7 +243,7 @@ function LiveBoard({ tv, slot, after }: { tv: TournamentView; slot: BoardSlot; a
   const info = liveMatch(tv, m)
   const v = m.view
   const sides: [SideInfo, SideInfo] = live ? info.sides : [sideInfo(tv.t, m.a), sideInfo(tv.t, m.b)]
-  const settings = tv.t.settings.match
+  const settings = m.settings
   const turn = live ? info.turn : null
 
   let route: string[] | null = null
@@ -269,7 +264,7 @@ function LiveBoard({ tv, slot, after }: { tv: TournamentView; slot: BoardSlot; a
         <span className="lvb-title">
           Board {slot.board} <span>· {info.label}</span>
         </span>
-        <span className="lvb-meta">{live ? [settings.startScore, bestOfText(tv), info.leg].filter(Boolean).join(' · ') : 'Als Nächstes'}</span>
+        <span className="lvb-meta">{live ? [settings.startScore, bestOfLabel(settings), info.leg].filter(Boolean).join(' · ') : 'Als Nächstes'}</span>
       </div>
       <div className="lvb-pair">
         {([0, 1] as const).map((s) => (

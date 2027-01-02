@@ -1,4 +1,4 @@
-import type { Format, InMode, OutMode, StartRule, TournamentSettings } from '../domain/types'
+import type { Format, InMode, MatchSettings, OutMode, StartRule, TournamentSettings } from '../domain/types'
 
 const de = (n: number, digits: number) =>
   n.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
@@ -31,6 +31,9 @@ export const FORMAT_LABEL: Record<Format, string> = {
 export const IN_LABEL: Record<InMode, string> = { straight: 'Straight In', double: 'Double In' }
 export const OUT_LABEL: Record<OutMode, string> = { double: 'Double Out', master: 'Master Out', straight: 'Straight Out' }
 export const START_LABEL: Record<StartRule, string> = { bull: 'Ausbullen', random: 'Zufall', first: 'Erstgenannter' }
+
+/** „Best of 5“ bzw. „Best of 3 Sätze“ */
+export const bestOfLabel = (m: MatchSettings) => (m.bestOfSets > 1 ? `Best of ${m.bestOfSets} Sätze` : `Best of ${m.bestOfLegs}`)
 
 export function matchSummary(s: TournamentSettings): string {
   const m = s.match

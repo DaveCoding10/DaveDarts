@@ -1,7 +1,9 @@
-import { koRoundName, type ResolvedMatch, type TournamentView } from '../../domain/tournament'
+import { useState } from 'react'
+import { koRoundKey, koRoundName, type ResolvedMatch, type TournamentView } from '../../domain/tournament'
 import type { ID } from '../../domain/types'
 import { liveMatch, sideInfo } from '../../lib/overview'
 import { matchResult, matchTag, slotName } from '../../lib/schedule'
+import { useStore } from '../../store/StoreContext'
 import { Photo } from '../../ui/BoardCard'
 import { Avatars, StatusPill } from '../../ui/components'
 import { Icon } from '../../ui/Icon'
@@ -49,7 +51,61 @@ function KoCard({ tv, m }: { tv: TournamentView; m: ResolvedMatch }) {
   )
 }
 
-export function BracketTab({ tv }: { tv: TournamentView }) {
+const errText = (e: unknown) => {
+  const msg = e instanceof Error ? e.message : String(e)
+  return /permission/i.test(msg) ? 'Keine Berechtigung – bist du als Veranstalter angemeldet?' : `Das hat nicht geklappt: ${msg}`
+}
+
+/**
+ * Spiellänge einer K.-o.-Runde unter ihrem Titel. Veranstalter können sie mit − / + ändern,
+ * solange in der Runde noch kein Spiel begonnen hat (sonst würden laufende Spiele anders gewertet).
+ */
+function RoundLength({
+  tv,
+  roundKey,
+  name,
+  matches,
+  canEdit,
+  onSave,
+}: {
+  tv: TournamentView
+  roundKey: string
+  name: string
+  matches: ResolvedMatch[]
+  canEdit: boolean
+  onSave: (key: string, n: number) => void
+}) {
+  const s = tv.t.settings
+  const withSets = s.match.bestOfSets > 1
+  const value = s.koBestOf?.[roundKey] ?? (withSets ? s.match.bestOfSets : s.match.bestOfLegs)
+  const label = withSets ? `Best of ${value} Sätze` : `Best of ${value}`
+  const started = matches.some((m) => m.status === 'live' || m.status === 'done')
+  if (!canEdit || started) {
+    return (
+      <span className="bk-len" title={canEdit ? 'Die Runde hat schon begonnen – die Länge bleibt.' : undefined}>
+        {label}
+      </span>
+    )
+  }
+  const max = withSets ? 7 : 21
+  return (
+    <span className="bk-len is-edit" role="group" aria-label={`Länge ${name}`}>
+      <button type="button" className="bk-len-btn" aria-label={`${name} kürzer`} disabled={value <= 1} onClick={() => onSave(roundKey, value - 2)}>
+        <Icon name="minus" size={14} />
+      </button>
+      <span className="bk-len-value" aria-live="polite">
+        {label}
+      </span>
+      <button type="button" className="bk-len-btn" aria-label={`${name} länger`} disabled={value + 2 > max} onClick={() => onSave(roundKey, value + 2)}>
+        <Icon name="plus" size={14} />
+      </button>
+    </span>
+  )
+}
+
+export function BracketTab({ tv, canEdit }: { tv: TournamentView; canEdit: boolean }) {
+  const store = useStore()
+  const [error, setError] = useState('')
   const ko = tv.matches.filter((m) => m.plan.stage === 'ko')
   const third = tv.matches.find((m) => m.plan.stage === 'third')
   if (!ko.length) return <p className="tab-note">Dieses Turnier hat keine K.O.-Runde.</p>
@@ -62,6 +118,20 @@ export function BracketTab({ tv }: { tv: TournamentView }) {
   const open = ko.filter((m) => m.status !== 'done' && m.status !== 'bye')
   const current = open.length ? Math.min(...open.map((m) => m.plan.round)) : null
 
+  const saveLength = async (key: string, n: number) => {
+    const s = tv.t.settings
+    const base = s.match.bestOfSets > 1 ? s.match.bestOfSets : s.match.bestOfLegs
+    const koBestOf = { ...s.koBestOf }
+    if (n === base) delete koBestOf[key]
+    else koBestOf[key] = n
+    setError('')
+    try {
+      await store.saveTournament({ ...tv.t, settings: { ...s, koBestOf }, updatedAt: Date.now() })
+    } catch (e) {
+      setError(errText(e))
+    }
+  }
+
   return (
     <div className="bracket-wrap">
       <div className="sched-head">
@@ -69,12 +139,16 @@ export function BracketTab({ tv }: { tv: TournamentView }) {
         {tv.t.settings.format === 'groups' && !tv.matches.some((m) => m.plan.stage === 'ko' && m.status !== 'waiting' && m.status !== 'bye') && (
           <p className="tab-note">Die Paarungen stehen fest, sobald die Gruppen fertig sind.</p>
         )}
+        {error && <p className="tab-note error">{error}</p>}
       </div>
       <div className="bracket-scroll">
         <div className="bracket">
           {byRound.map((ms, r) => (
             <div key={r} className="bk-col">
-              <h3 className={r === current ? 'bk-title is-current' : 'bk-title'}>{koRoundName(ms.length)}</h3>
+              <div className="bk-head">
+                <h3 className={r === current ? 'bk-title is-current' : 'bk-title'}>{koRoundName(ms.length)}</h3>
+                <RoundLength tv={tv} roundKey={koRoundKey(ms.length)} name={koRoundName(ms.length)} matches={ms} canEdit={canEdit} onSave={saveLength} />
+              </div>
               <div className="bk-matches" style={{ height }}>
                 {ms.map((m) => (
                   <div key={m.plan.id} className="bk-slot">
@@ -85,7 +159,10 @@ export function BracketTab({ tv }: { tv: TournamentView }) {
             </div>
           ))}
           <div className="bk-col bk-col-champ">
-            <h3 className="bk-title">Turniersieger</h3>
+            <div className="bk-head">
+              <h3 className="bk-title">Turniersieger</h3>
+              <span className="bk-len" aria-hidden="true" />
+            </div>
             <div className="bk-matches" style={{ height }}>
               <div className={champ ? 'bk-champ has' : 'bk-champ'}>
                 <Icon name="trophy" size={26} />
@@ -108,7 +185,10 @@ export function BracketTab({ tv }: { tv: TournamentView }) {
       </div>
       {third && (
         <section className="bk-third" aria-label="Spiel um Platz 3">
-          <h3 className="bk-title">Spiel um Platz 3</h3>
+          <div className="bk-head">
+            <h3 className="bk-title">Spiel um Platz 3</h3>
+            <RoundLength tv={tv} roundKey={koRoundKey('third')} name="Spiel um Platz 3" matches={[third]} canEdit={canEdit} onSave={saveLength} />
+          </div>
           <KoCard tv={tv} m={third} />
         </section>
       )}

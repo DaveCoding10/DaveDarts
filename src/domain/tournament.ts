@@ -5,6 +5,7 @@ import type {
   Group,
   ID,
   MatchPlan,
+  MatchSettings,
   MatchState,
   Participant,
   Player,
@@ -48,6 +49,36 @@ export function koRoundName(matchesInRound: number): string {
   if (matchesInRound === 4) return 'Viertelfinale'
   if (matchesInRound === 8) return 'Achtelfinale'
   return `Runde der letzten ${matchesInRound * 2}`
+}
+
+/** Schlüssel einer K.-o.-Runde für koBestOf: 'k1' = Finale, 'k2' = Halbfinale …, 'p3' = Spiel um Platz 3 */
+export const koRoundKey = (matchesInRound: number | 'third') => (matchesInRound === 'third' ? 'p3' : `k${matchesInRound}`)
+
+/** Regeln für die Spiele einer Runde: die normalen, in einer K.-o.-Runde mit eigener Länge (key null = Gruppe/Liga) */
+export function roundSettings(settings: TournamentSettings, key: string | null): MatchSettings {
+  const n = key ? settings.koBestOf?.[key] : undefined
+  if (!n) return settings.match
+  return settings.match.bestOfSets > 1 ? { ...settings.match, bestOfSets: n } : { ...settings.match, bestOfLegs: n }
+}
+
+/** Schlüssel der Runde eines Spiels im Plan; null in Gruppe und Liga */
+export function planRoundKey(plan: MatchPlan[], p: MatchPlan): string | null {
+  if (p.stage === 'third') return koRoundKey('third')
+  if (p.stage !== 'ko') return null
+  return koRoundKey(plan.filter((x) => x.stage === 'ko' && x.round === p.round).length)
+}
+
+/** Regeln eines Spiels – in den K.-o.-Runden ggf. mit eigener Länge */
+export const matchSettingsFor = (t: Tournament, p: MatchPlan): MatchSettings => roundSettings(t.settings, planRoundKey(t.plan, p))
+
+/** Die K.-o.-Runden in Spielreihenfolge (… Halbfinale, Spiel um Platz 3, Finale) für die Längen-Einstellung */
+export function koRoundList(size: number, thirdPlace: boolean): { key: string; name: string }[] {
+  const out: { key: string; name: string }[] = []
+  for (let n = Math.max(1, size / 2); n >= 1; n /= 2) {
+    if (n === 1 && thirdPlace && size >= 4) out.push({ key: koRoundKey('third'), name: 'Spiel um Platz 3' })
+    out.push({ key: koRoundKey(n), name: koRoundName(n) })
+  }
+  return out
 }
 
 const BYE: Source = { kind: 'entry', participantId: null }
@@ -301,6 +332,8 @@ export interface ResolvedMatch {
   a: ID | null | undefined
   b: ID | null | undefined
   state: MatchState | undefined
+  /** Regeln dieses Spiels (in K.-o.-Runden ggf. mit eigener Länge) */
+  settings: MatchSettings
   view: MatchView | null
   status: MatchStatus
   winner: ID | null | undefined
@@ -445,7 +478,8 @@ export function deriveTournament(t: Tournament, states: Record<ID, MatchState>):
     const raw = states[id]
     // Dokumente können unvollständig sein (z. B. nur eine Board-Zuordnung)
     const state: MatchState | undefined = raw && { ...raw, id, tid: t.id, startSide: raw.startSide ?? null, visits: raw.visits ?? [] }
-    const rm: ResolvedMatch = { plan, a, b, state, view: null, status: 'waiting', winner: undefined, loser: undefined }
+    const settings = matchSettingsFor(t, plan)
+    const rm: ResolvedMatch = { plan, a, b, state, settings, view: null, status: 'waiting', winner: undefined, loser: undefined }
     if (a === null || b === null) {
       if (a === undefined || b === undefined) rm.status = 'waiting'
       else {
@@ -454,7 +488,7 @@ export function deriveTournament(t: Tournament, states: Record<ID, MatchState>):
         rm.loser = null
       }
     } else if (a !== undefined && b !== undefined) {
-      const view = replay(t.settings.match, state?.startSide ?? null, state?.visits ?? [], [
+      const view = replay(settings, state?.startSide ?? null, state?.visits ?? [], [
         throwOrder(parts[a]?.playerIds ?? [], state?.order?.[0]),
         throwOrder(parts[b]?.playerIds ?? [], state?.order?.[1]),
       ])

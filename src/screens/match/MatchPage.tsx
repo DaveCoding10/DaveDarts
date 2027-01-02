@@ -4,7 +4,7 @@ import type { Dart } from '../../domain/darts'
 import { replay } from '../../domain/match'
 import { participantMap, throwOrder } from '../../domain/tournament'
 import type { ID, MatchState, Participant, Side, Visit } from '../../domain/types'
-import { OUT_LABEL } from '../../lib/format'
+import { bestOfLabel, OUT_LABEL } from '../../lib/format'
 import { matchTitle } from '../../lib/matchInput'
 import { useWakeLock } from '../../lib/wakeLock'
 import { useAuth, useStore, useTournamentView } from '../../store/StoreContext'
@@ -60,7 +60,7 @@ function MatchScreen({ id, mid }: { id: string; mid: string }) {
     () => [throwOrder(parts?.[0].playerIds ?? [], state.order?.[0]), throwOrder(parts?.[1].playerIds ?? [], state.order?.[1])],
     [parts, state.order],
   )
-  const settings = tv?.t.settings.match
+  const settings = m?.settings
   const localView = useMemo(() => {
     if (!settings || !local || confirmed) return null
     return replay(settings, state.startSide ?? null, state.visits ?? [], orders)
@@ -93,8 +93,8 @@ function MatchScreen({ id, mid }: { id: string; mid: string }) {
   }
 
   const view = localView ?? m.view
-  const s = tv.t.settings.match
-  const rules = `${s.startScore}${s.inMode === 'double' ? ' · Double In' : ''} · ${OUT_LABEL[s.outMode]} · ${s.bestOfSets > 1 ? `Best of ${s.bestOfSets} Sätze` : `Best of ${s.bestOfLegs}`}${s.maxDarts ? ` · max. ${s.maxDarts} Darts` : ''}`
+  const s = m.settings
+  const rules = `${s.startScore}${s.inMode === 'double' ? ' · Double In' : ''} · ${OUT_LABEL[s.outMode]} · ${bestOfLabel(s)}${s.maxDarts ? ` · max. ${s.maxDarts} Darts` : ''}`
   const leg = view.finished ? 'Endstand' : !view.current ? '' : view.withSets ? `Satz ${view.current.set + 1} · Leg ${view.current.legInSet + 1}` : `Leg ${view.current.index + 1}`
 
   const write = (next: Omit<MatchState, 'updatedAt'>) => {
@@ -146,6 +146,7 @@ function MatchScreen({ id, mid }: { id: string; mid: string }) {
           {canEdit ? (
             <InputArea
               tv={tv}
+              settings={m.settings}
               view={view}
               state={state}
               parts={parts}

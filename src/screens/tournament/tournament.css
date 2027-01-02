@@ -963,6 +963,58 @@
   color: var(--gold);
 }
 
+/* Titel einer Runde mit ihrer Spiellänge darunter (auch beim Turniersieger, damit alle Spalten gleich hoch beginnen) */
+.bk-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bk-len {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.bk-len.is-edit {
+  align-self: flex-start;
+  padding: 1px;
+  border: 1px solid var(--edge);
+}
+
+.bk-len-value {
+  min-width: 96px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.bk-len-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: var(--raised);
+  color: var(--soft);
+}
+
+@media (hover: hover) {
+  .bk-len-btn:hover:not(:disabled) {
+    background: var(--hi);
+    color: #ffffff;
+  }
+}
+
+.bk-len-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .bk-matches {
   display: flex;
   flex-direction: column;

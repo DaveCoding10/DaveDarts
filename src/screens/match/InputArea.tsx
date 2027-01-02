@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { dartLabel, dartValue, type Dart } from '../../domain/darts'
 import { replay, scoreDarts, visitsOf, type MatchView } from '../../domain/match'
 import type { TournamentView } from '../../domain/tournament'
-import type { ID, InputMode, MatchState, Participant, Side, Visit } from '../../domain/types'
+import type { ID, InputMode, MatchSettings, MatchState, Participant, Side, Visit } from '../../domain/types'
 import { checkoutVisit, dartsTotal, doublesVisit, enterScore, finishLabels, QUICK, type VisitData } from '../../lib/matchInput'
 import { Photo } from '../../ui/BoardCard'
 import { Segmented } from '../../ui/controls'
@@ -24,6 +24,7 @@ const SPECIAL: [Dart, string][] = [
 
 export function InputArea({
   tv,
+  settings: s,
   view,
   state,
   parts,
@@ -36,6 +37,8 @@ export function InputArea({
   notify,
 }: {
   tv: TournamentView
+  /** Regeln dieses Spiels (in K.-o.-Runden ggf. mit eigener Länge) */
+  settings: MatchSettings
   view: MatchView
   state: MatchState
   parts: [Participant, Participant]
@@ -47,7 +50,6 @@ export function InputArea({
   resetStart: () => void
   notify: (text: string, tone?: Toast['tone']) => void
 }) {
-  const s = tv.t.settings.match
   const [mode, setMode] = useState<InputMode>(tv.t.settings.inputMode)
   const [input, setInput] = useState('')
   const [open, setPrompt] = useState<Prompt | null>(null)
@@ -321,7 +323,7 @@ export function InputArea({
           prompt={prompt}
           playerName={thrower}
           sideName={parts[turn].name}
-          outcome={outcomeText(view, state, orders, turn, playerId, prompt.thrown, parts, tv)}
+          outcome={outcomeText(view, state, orders, turn, playerId, prompt.thrown, parts, s)}
           route={finishLabels(prompt.thrown, s.outMode)}
           onCancel={() => setPrompt(null)}
           onConfirm={(darts, dd) => commit(checkoutVisit(prompt.thrown, darts, dd))}
@@ -350,9 +352,8 @@ function outcomeText(
   playerId: ID,
   thrown: number,
   parts: [Participant, Participant],
-  tv: TournamentView,
+  s: MatchSettings,
 ): { text: string; endsMatch: boolean } {
-  const s = tv.t.settings.match
   const after = replay(s, state.startSide, [...state.visits, { s: turn, p: playerId, pts: thrown, th: thrown, d: 3, dd: 1, c: true }], orders)
   const who = parts[turn].name
   const plural = parts[turn].playerIds.length > 1

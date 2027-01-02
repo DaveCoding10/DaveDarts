@@ -1,4 +1,4 @@
-import { createTournament, koQualify, makeTeams, nameKey, uid } from '../domain/tournament'
+import { createTournament, koQualify, makeTeams, matchSettingsFor, nameKey, uid } from '../domain/tournament'
 import type { ID, Participant, Player, Tournament, TournamentMode, TournamentSettings } from '../domain/types'
 
 // ---------------------------------------------------------------------------
@@ -187,9 +187,9 @@ export function drawSlots(count: number, settings: TournamentSettings): { slots:
   return { slots: ids.map((_, index) => ({ index, target: `Startplatz ${index + 1}`, bucket: 0 })), buckets: ['Tabelle'] }
 }
 
-/** Anzahl echter Spiele (ohne Freilose) und Runden eines geplanten Turniers. */
-export function planSummary(count: number, settings: TournamentSettings): { matches: number; groupMatches: number; koTeams: number } {
-  if (count < 2) return { matches: 0, groupMatches: 0, koTeams: 0 }
+/** Anzahl echter Spiele (ohne Freilose) und Runden eines geplanten Turniers; legs = grob erwartete Legs (für die Dauer). */
+export function planSummary(count: number, settings: TournamentSettings): { matches: number; groupMatches: number; koTeams: number; legs: number } {
+  if (count < 2) return { matches: 0, groupMatches: 0, koTeams: 0, legs: 0 }
   const ids = Array.from({ length: count }, (_, i) => `s${i}`)
   const t = createTournament(
     { name: '', date: '', mode: 'single', players: [], participants: ids.map((id) => ({ id, name: id, playerIds: [] })), settings },
@@ -200,5 +200,10 @@ export function planSummary(count: number, settings: TournamentSettings): { matc
   const real = t.plan.filter((m) => !isBye(m.a) && !isBye(m.b))
   const groupMatches = real.filter((m) => m.stage === 'group' || m.stage === 'league').length
   const koTeams = settings.format === 'groups' ? koQualify(settings, t.groups.map((g) => g.participantIds.length)).size : settings.format === 'ko' ? count : 0
-  return { matches: real.length, groupMatches, koTeams }
+  // im Schnitt werden gut zwei Drittel der möglichen Legs (bzw. Sätze) gespielt
+  const legs = real.reduce((sum, m) => {
+    const s = matchSettingsFor(t, m)
+    return sum + ((s.bestOfLegs + 2) / 2) * (s.bestOfSets > 1 ? (s.bestOfSets + 2) / 2 : 1)
+  }, 0)
+  return { matches: real.length, groupMatches, koTeams, legs }
 }

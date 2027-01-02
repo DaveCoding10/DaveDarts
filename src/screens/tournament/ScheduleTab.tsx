@@ -7,6 +7,11 @@ import { MatchRow } from '../../ui/MatchRow'
 const filterKey = (f: ScheduleFilter) => (typeof f === 'string' ? f : f.group)
 
 function note(s: ScheduleSection): string {
+  if (s.bestOf) return `${s.bestOf} · ${progress(s)}`
+  return progress(s)
+}
+
+function progress(s: ScheduleSection): string {
   if (s.total === 0) return 'nur Freilose'
   if (s.done === s.total) return `${s.done} von ${s.total} Spielen beendet`
   if (s.live || s.done) return `läuft · ${s.done} von ${s.total} beendet`

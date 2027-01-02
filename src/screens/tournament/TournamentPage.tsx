@@ -79,7 +79,7 @@ export function TournamentPage() {
         <Route index element={<OverviewTab tv={tv} canEdit={canEdit} />} />
         <Route path="spielplan" element={<ScheduleTab tv={tv} canEdit={canEdit} />} />
         <Route path="gruppen" element={<GroupsTab tv={tv} />} />
-        <Route path="ko" element={<BracketTab tv={tv} />} />
+        <Route path="ko" element={<BracketTab tv={tv} canEdit={canEdit} />} />
         <Route path="statistik" element={<StatsTab tv={tv} />} />
         <Route path="*" element={<p className="muted">Diesen Bereich gibt es nicht.</p>} />
       </Routes>

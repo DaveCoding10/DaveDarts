@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { BoardSlot } from '../domain/boards'
 import type { TournamentView } from '../domain/tournament'
 import type { Side } from '../domain/types'
+import { bestOfLabel } from '../lib/format'
 import { liveMatch, sideInfo, type SideInfo } from '../lib/overview'
 import { Icon } from './Icon'
 import { usePhotoOf } from './photoContext'
@@ -50,11 +51,6 @@ function Half({ info, side, on, thrower, legs, rest }: { info: SideInfo; side: S
   )
 }
 
-function bestOf(tv: TournamentView) {
-  const m = tv.t.settings.match
-  return m.bestOfSets > 1 ? `Best of ${m.bestOfSets} Sätze` : `Best of ${m.bestOfLegs}`
-}
-
 /** Ein Board in der Turnierübersicht: laufendes Spiel, nächstes Spiel oder frei. */
 export function BoardCard({ tv, slot, after, canEdit }: { tv: TournamentView; slot: BoardSlot; after?: string; canEdit: boolean }) {
   const m = slot.live ?? slot.next
@@ -83,7 +79,7 @@ export function BoardCard({ tv, slot, after, canEdit }: { tv: TournamentView; sl
           Board {slot.board} <span>· {live ? info.label : 'Als Nächstes'}</span>
         </span>
         <span className="board-meta">
-          {live ? `${bestOf(tv)} · ${info.leg}` : info.label}
+          {live ? `${bestOfLabel(m.settings)} · ${info.leg}` : info.label}
         </span>
       </div>
       <div className={live ? 'board-pair' : 'board-pair is-next'}>

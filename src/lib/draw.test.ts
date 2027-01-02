@@ -64,7 +64,7 @@ describe('Vorschau der Startplätze', () => {
 
   it('zählt Spiele ohne Freilose', () => {
     // 3 Gruppen à 4 = 18 Spiele, 6 Teams im K.O.: 2 VF + 2 HF + Finale
-    expect(planSummary(12, settings())).toEqual({ matches: 23, groupMatches: 18, koTeams: 6 })
+    expect(planSummary(12, settings())).toMatchObject({ matches: 23, groupMatches: 18, koTeams: 6 })
   })
 })
 

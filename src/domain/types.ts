@@ -66,6 +66,12 @@ export interface TournamentSettings {
    * 16 = ab Achtelfinale. Wer weiterkommt, ergibt sich daraus (siehe koQualify).
    */
   koSize?: number
+  /**
+   * Eigene Spiellänge einzelner K.-o.-Runden: Best of X Legs – oder Sätze, wenn mit Sätzen gespielt wird.
+   * Schlüssel siehe koRoundKey: 'k1' = Finale, 'k2' = Halbfinale, 'k4' = Viertelfinale, 'k8' = Achtelfinale …,
+   * 'p3' = Spiel um Platz 3. Fehlt eine Runde, gilt die normale Länge aus match.
+   */
+  koBestOf?: Record<string, number>
   startRule: StartRule
   inputMode: InputMode
   /** Anzahl Dartscheiben (Boards), auf denen gleichzeitig gespielt wird. Fehlt bei alten Turnieren = 1. */

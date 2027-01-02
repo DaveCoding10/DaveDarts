@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { MAX_BOARDS } from '../../domain/boards'
-import { koQualify, koRoundName, nameKey, nextPow2, qualifyRule } from '../../domain/tournament'
+import { koQualify, koRoundList, koRoundName, nameKey, nextPow2, qualifyRule } from '../../domain/tournament'
 import type { Format, ID, InMode, InputMode, OutMode, Player, StartRule, TournamentSettings } from '../../domain/types'
 import { newPlayer, planSummary } from '../../lib/draw'
 import { dateDe } from '../../lib/format'
@@ -431,10 +431,9 @@ function sizeText(units: number, groups: number, unit: string): string {
   return lo === hi ? `${lo} ${unit} pro Gruppe` : `${lo}–${hi} ${unit} pro Gruppe`
 }
 
-/** Grobe Dauer: je Leg etwa 7 Minuten, im Schnitt werden gut zwei Drittel der möglichen Legs gespielt. */
-function hours(matches: number, s: TournamentSettings): string {
-  const legs = ((s.match.bestOfLegs + 2) / 2) * (s.match.bestOfSets > 1 ? (s.match.bestOfSets + 2) / 2 : 1)
-  const minutes = (Math.ceil(matches / Math.max(1, s.boards ?? 1)) * legs * 7) / 60
+/** Grobe Dauer: je Leg etwa 7 Minuten (legs = erwartete Legs aller Spiele, siehe planSummary). */
+function hours(legs: number, s: TournamentSettings): string {
+  const minutes = ((legs / Math.max(1, s.boards ?? 1)) * 7) / 60
   const h = Math.max(0.5, Math.round(minutes * 2) / 2)
   return `≈ ${h.toLocaleString('de-DE')} h`
 }
@@ -468,6 +467,17 @@ export function StepRules({
   const koSize = nextPow2(Math.max(2, sum.koTeams))
   const byes = koSize - sum.koTeams
   const hasKo = s.format !== 'league'
+  // Länge der K.-o.-Runden: Best of X Legs – oder Sätze, wenn mit Sätzen gespielt wird
+  const withSets = s.match.bestOfSets > 1
+  const baseBestOf = withSets ? s.match.bestOfSets : s.match.bestOfLegs
+  const others = s.format === 'groups' ? 'die Gruppenspiele' : 'die übrigen Spiele'
+  const koRounds = hasKo ? koRoundList(koSize, s.thirdPlace) : []
+  const setKoBestOf = (key: string, n: number) => {
+    const next = { ...s.koBestOf }
+    if (n === baseBestOf) delete next[key]
+    else next[key] = n
+    set({ koBestOf: next })
+  }
 
   const flow: [string, string][] = []
   if (team) flow.push([`${players} Spieler → ${units} Teams`, twoPots ? 'je einer aus Topf 1 und Topf 2' : 'werden per Los gezogen'])
@@ -577,12 +587,41 @@ export function StepRules({
               />
             </div>
           </div>
-          <ControlRow label="Best of" note="Legs pro Spiel">
+          <ControlRow label="Best of" note={s.format === 'groups' ? 'Legs pro Spiel in der Gruppenphase' : withSets ? 'Legs pro Satz' : 'Legs pro Spiel'}>
             <Stepper label="Best of Legs" value={s.match.bestOfLegs} min={1} max={21} step={2} unit="Legs" onChange={(bestOfLegs) => setMatch({ bestOfLegs })} />
           </ControlRow>
-          <ControlRow label="Sätze" note={s.match.bestOfSets > 1 ? `Best of ${s.match.bestOfSets} Sätze` : 'ohne Sätze'}>
-            <Stepper label="Best of Sätze" value={s.match.bestOfSets} min={1} max={7} step={2} onChange={(bestOfSets) => setMatch({ bestOfSets })} />
+          <ControlRow label="Sätze" note={withSets ? `Best of ${s.match.bestOfSets} Sätze` : 'ohne Sätze'}>
+            <Stepper
+              label="Best of Sätze"
+              value={s.match.bestOfSets}
+              min={1}
+              max={7}
+              step={2}
+              // mit bzw. ohne Sätze zählt die Länge der K.-o.-Runden etwas anderes – dann gilt wieder überall die normale Länge
+              onChange={(bestOfSets) => set({ match: { ...s.match, bestOfSets }, ...(bestOfSets > 1 !== withSets ? { koBestOf: {} } : {}) })}
+            />
           </ControlRow>
+          {koRounds.length > 0 && (
+            <div className="ko-len" role="group" aria-label="Länge der K.-o.-Runden">
+              <span className="ko-len-title">Länge der K.-o.-Runden</span>
+              {koRounds.map((r) => {
+                const own = s.koBestOf?.[r.key]
+                return (
+                  <ControlRow key={r.key} label={r.name} note={own && own !== baseBestOf ? `eigene Länge · sonst Best of ${baseBestOf}` : `wie ${others}`}>
+                    <Stepper
+                      label={`Best of ${r.name}`}
+                      value={own ?? baseBestOf}
+                      min={1}
+                      max={withSets ? 7 : 21}
+                      step={2}
+                      unit={withSets ? 'Sätze' : 'Legs'}
+                      onChange={(n) => setKoBestOf(r.key, n)}
+                    />
+                  </ControlRow>
+                )
+              })}
+            </div>
+          )}
           <ControlRow
             label="Darts pro Leg"
             note={s.match.maxDarts ? `höchstens ${s.match.maxDarts} pro Seite (${s.match.maxDarts / 3} Aufnahmen) – dann wird ausgebullt` : 'ohne Limit – bis einer auscheckt'}
@@ -619,7 +658,7 @@ export function StepRules({
           </div>
           <div className="flow-stat">
             <span className="flow-stat-label">Dauer auf {s.boards ?? 1} {(s.boards ?? 1) === 1 ? 'Board' : 'Boards'}</span>
-            <span className="flow-stat-value">{hours(sum.matches, s)}</span>
+            <span className="flow-stat-value">{hours(sum.legs, s)}</span>
           </div>
         </div>
         <p className="wiz-hint">

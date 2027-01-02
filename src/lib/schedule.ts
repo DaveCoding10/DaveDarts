@@ -1,6 +1,7 @@
 import { playOrder } from '../domain/boards'
 import { bestOfRank, bestSlotName, koQualify, koRoundName, qualifyRule, type ResolvedMatch, type TournamentView } from '../domain/tournament'
 import type { ID, Source } from '../domain/types'
+import { bestOfLabel } from './format'
 
 /** Abschnitt im Spielplan: ein Spieltag oder eine K.O.-Runde */
 export interface ScheduleSection {
@@ -12,6 +13,8 @@ export interface ScheduleSection {
   /** zu spielende Spiele (ohne Freilose) */
   total: number
   live: number
+  /** „Best of 5“, wenn die Runde eine eigene Länge hat */
+  bestOf?: string
 }
 
 /** Filter im Spielplan: alle, eine Gruppe oder nur die K.O.-Runde */
@@ -19,12 +22,15 @@ export type ScheduleFilter = 'all' | 'ko' | { group: ID }
 
 const isKo = (m: ResolvedMatch) => m.plan.stage === 'ko' || m.plan.stage === 'third'
 
-function section(key: string, title: string, matches: ResolvedMatch[]): ScheduleSection {
+function section(key: string, title: string, matches: ResolvedMatch[], tv?: TournamentView): ScheduleSection {
   const playable = matches.filter((m) => m.status !== 'bye')
+  const own = tv && matches[0]?.settings
+  const base = tv?.t.settings.match
   return {
     key,
     title,
     matches,
+    bestOf: own && base && (own.bestOfLegs !== base.bestOfLegs || own.bestOfSets !== base.bestOfSets) ? bestOfLabel(own) : undefined,
     done: playable.filter((m) => m.status === 'done').length,
     total: playable.length,
     live: playable.filter((m) => m.status === 'live').length,
@@ -58,12 +64,13 @@ export function scheduleSections(tv: TournamentView, filter: ScheduleFilter = 'a
   const third = pick.find((m) => m.plan.stage === 'third')
   for (const r of rounds) {
     const inRound = ko.filter((m) => m.plan.round === r).length
-    if (third && inRound === 1) out.push(section('third', 'Spiel um Platz 3', [third]))
+    if (third && inRound === 1) out.push(section('third', 'Spiel um Platz 3', [third], tv))
     out.push(
       section(
         `ko${r}`,
         koRoundName(inRound),
         pick.filter((m) => m.plan.stage === 'ko' && m.plan.round === r),
+        tv,
       ),
     )
   }

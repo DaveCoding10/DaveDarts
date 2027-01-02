@@ -1635,3 +1635,23 @@
   text-transform: uppercase;
   color: var(--gold);
 }
+
+/* ------------------------------------------------------------------ Länge der K.-o.-Runden (unter „Best of“) */
+
+.ko-len {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 2px;
+  padding: 8px 0 2px 14px;
+  border-left: 2px solid var(--line);
+}
+
+.ko-len-title {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
